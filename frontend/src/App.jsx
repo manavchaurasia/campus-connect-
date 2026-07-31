@@ -123,6 +123,16 @@ function GlobalStyle() {
       .cc-navlink{ display:flex; align-items:center; gap:11px; padding:9px 12px; border-radius:8px; color:var(--slate);
         font-size:13.5px; font-weight:500; cursor:pointer; transition:.14s; border:1px solid transparent; position:relative; }
       .cc-navlink:hover{ background:var(--chalk-2); color:var(--ink); }
+      .cc-like-btn{ transition: border-color .18s ease, box-shadow .18s ease; }
+      .cc-like-btn:hover{ 
+      border-color: var(--marigold) !important; 
+      box-shadow: 0 0 8px rgba(37,99,235,.5), 0 0 16px rgba(37,99,235,.25); 
+}
+      .cc-navlink:hover svg{ 
+        color:var(--marigold-d); 
+        filter: drop-shadow(0 0 6px rgba(37,99,235,.85)) drop-shadow(0 0 12px rgba(37,99,235,.45)); 
+        transition: filter .2s ease, color .2s ease;
+}
       .cc-navlink.active{ background:linear-gradient(90deg, color-mix(in srgb, var(--marigold) 12%, var(--surface)), var(--surface)); color:var(--ink-solid); font-weight:700; }
       .cc-navlink.active::before{ content:""; position:absolute; left:-14px; top:8px; bottom:8px; width:3px; background:var(--marigold); border-radius:0 3px 3px 0; }
       .cc-navlink.active svg{ color:var(--marigold-d); }
@@ -138,9 +148,11 @@ function GlobalStyle() {
       .btn-cc-ghost{ background:var(--surface); color:var(--ink); font-weight:600; border-radius:8px; border:1px solid var(--line);
         padding:9px 18px; font-size:13px; transition:.16s; }
       .btn-cc-ghost:hover{ background:var(--chalk-2); border-color:#CBD3DF; transform:translateY(-1px); }
-      .btn-cc-danger{ background:var(--surface); color:#DC2626; font-weight:600; border-radius:8px; border:1px solid #F3B4B0;
-        padding:9px 18px; font-size:13px; }
-      .btn-cc-danger:hover{ background:#FEF2F2; }
+       #F3B4B0;
+        padding:9px 18.btn-cc-danger{ background:var(--surface); color:#DC2626; font-weight:600; border-radius:8px; border:1px solid #F3B4B0;
+  padding:9px 18px; font-size:13px; transition: background .15s ease, color .15s ease; }
+.btn-cc-danger:hover{ background:#DC2626; color:#fff; border-color:#DC2626; }
+.btn-cc-danger:active{ background:#DC2626; color:#fff; border-color:#DC2626; transform:scale(0.98); }
       .cc-input{
     width:100%;
     border:1px solid var(--line);
@@ -788,8 +800,8 @@ function HomeFeed({ me, data, persistData, toast, onNavigate }) {
                       <div style={{ marginTop: 6 }}><TagChip label={p.tag} /></div>
                       <p style={{ fontSize: 13.5, marginTop: 8, lineHeight: 1.55 }}>{p.text}</p>
                       <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 8, paddingTop: 10, borderTop: "1px solid var(--line)" }}>
-                        <button onClick={() => toggleLike(p.id)} style={{ background: "none", border: 0, display: "flex", alignItems: "center", gap: 5, fontSize: 12.5, fontWeight: 600, color: liked ? "var(--marigold-d)" : "var(--slate)" }}>
-                          <Heart size={15} fill={liked ? "currentColor" : "none"} /> {p.likedBy.length}
+                        <button className="cc-like-btn" onClick={() => toggleLike(p.id)} style={{ background: "none", border: "1px solid transparent", borderRadius: 6, padding: "3px 8px", display: "flex", alignItems: "center", gap: 5, fontSize: 12.5, fontWeight: 600, color: liked ? "var(--marigold-d)" : "var(--slate)" }}>
+                        <Heart size={15} fill={liked ? "currentColor" : "none"} /> {p.likedBy.length}
                         </button>
                         <button onClick={() => setOpenComments((o) => ({ ...o, [p.id]: !o[p.id] }))} style={{ background: "none", border: 0, display: "flex", alignItems: "center", gap: 5, fontSize: 12.5, fontWeight: 600, color: "var(--slate)" }}>
                           <MessageCircle size={15} /> {p.comments.length}
