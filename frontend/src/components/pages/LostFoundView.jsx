@@ -37,7 +37,9 @@ export default function LostFoundView({ me, data, persistData, toast }) {
             </div>
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
               <span className="cc-chip">{l.status}</span>
-              {l.status === "Open" && <button className="btn-cc-ghost" style={{ padding: "6px 12px" }} onClick={() => resolve(l.id)}>Mark resolved</button>}
+              {l.status === "Open" && me.role === "admin" && (
+                <button className="btn-cc-ghost" style={{ padding: "6px 12px" }} onClick={() => resolve(l.id)}>Mark resolved</button>
+              )}
             </div>
           </div>
         ))}

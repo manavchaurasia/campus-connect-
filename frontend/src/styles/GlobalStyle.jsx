@@ -73,10 +73,30 @@ export default function GlobalStyle() {
       .cc-navlink{ display:flex; align-items:center; gap:11px; padding:9px 12px; border-radius:8px; color:var(--slate);
         font-size:13.5px; font-weight:500; cursor:pointer; transition:.14s; border:1px solid transparent; position:relative; }
       .cc-navlink:hover{ background:var(--chalk-2); color:var(--ink); }
-      .cc-navlink.active{ background:linear-gradient(90deg, color-mix(in srgb, var(--marigold) 12%, var(--surface)), var(--surface)); color:var(--ink-solid); font-weight:700; }
-      .cc-navlink.active::before{ content:""; position:absolute; left:-14px; top:8px; bottom:8px; width:3px; background:var(--marigold); border-radius:0 3px 3px 0; }
-      .cc-navlink.active svg{ color:var(--marigold-d); }
-
+      .cc-navlink.active{
+        background:linear-gradient(
+          90deg,
+          color-mix(in srgb, var(--marigold) 12%, var(--surface)),
+          var(--surface)
+        );
+        color:var(--ink-2);
+        font-weight:700;
+      }
+      .cc-navlink.active::before{
+        background:#FFFFFF;
+      }
+      .cc-navlink.active svg{
+        color:var(--marigold-d);
+      }
+      .cc-root.theme-dark .cc-navlink{
+        color:var(--ink-2);
+      }
+      .cc-root.theme-dark .cc-navlink:hover{
+        color:var(--ink-2);
+      }
+      .cc-root.theme-dark .cc-navlink.active{
+        color:var(--ink-2);
+      }
       .btn-cc-primary{ background:linear-gradient(135deg,#0F172A,#1E293B); color:#fff; font-weight:600; border-radius:8px; border:1px solid var(--ink-solid);
         padding:9px 18px; font-size:13px; transition:.16s; }
       .btn-cc-primary:hover{ background:linear-gradient(135deg,#1E293B,#0F172A); transform:translateY(-1px); box-shadow:0 6px 16px rgba(15,23,42,.25); }

@@ -64,7 +64,7 @@ function GlobalStyle() {
           var(--chalk);
         color:var(--ink);
         width:100%; min-height:100vh; transition:background .15s ease, color .15s ease; }
-      .cc-root.theme-dark{ --ink:#E7ECF3; --ink-2:#FFFFFF; --chalk:#0B1220; --chalk-2:#141F32; --surface:#111A2B;
+      .cc-root.theme-dark{ --ink:#E7ECF3; --ink-2:#FFFFFF; --ink-solid:#FFFFFF; --chalk:#0B1220; --chalk-2:#141F32; --surface:#111A2B;
         --marigold:#3B82F6; --marigold-d:#60A5FA; --teal:#2DD4BF; --coral:#F59E0B; --violet:#A78BFA; --pink:#F472B6;
         --slate:#8B99AE; --line:#243248; }
       .cc-root.theme-dark{ background:
@@ -148,11 +148,14 @@ function GlobalStyle() {
       .btn-cc-ghost{ background:var(--surface); color:var(--ink); font-weight:600; border-radius:8px; border:1px solid var(--line);
         padding:9px 18px; font-size:13px; transition:.16s; }
       .btn-cc-ghost:hover{ background:var(--chalk-2); border-color:#CBD3DF; transform:translateY(-1px); }
-       #F3B4B0;
-        padding:9px 18.btn-cc-danger{ background:var(--surface); color:#DC2626; font-weight:600; border-radius:8px; border:1px solid #F3B4B0;
-  padding:9px 18px; font-size:13px; transition: background .15s ease, color .15s ease; }
-.btn-cc-danger:hover{ background:#DC2626; color:#fff; border-color:#DC2626; }
-.btn-cc-danger:active{ background:#DC2626; color:#fff; border-color:#DC2626; transform:scale(0.98); }
+      .btn-cc-danger{ background:var(--surface); color:#DC2626; font-weight:600; border-radius:8px; border:1px solid rgba(220,38,38,.24);
+        padding:9px 18px; font-size:13px; transition: background .15s ease, color .15s ease, transform .15s ease; }
+      .btn-cc-danger:hover{ background:rgba(220,38,38,.08); color:#DC2626; border-color:rgba(220,38,38,.48); transform:translateY(-1px); }
+      .btn-cc-danger:active{ background:rgba(220,38,38,.12); color:#DC2626; border-color:rgba(220,38,38,.64); transform:scale(0.98); }
+      .btn-logout{ background:rgba(220,38,38,.08); color:#DC2626; font-weight:700; border-radius:999px; border:1px solid rgba(220,38,38,.24);
+        padding:10px 18px; font-size:13px; transition:.16s; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+      .btn-logout:hover{ background:rgba(220,38,38,.14); border-color:rgba(220,38,38,.48); transform:translateY(-1px); }
+      .btn-logout:active{ background:rgba(220,38,38,.18); transform:scale(0.98); }
       .cc-input{
     width:100%;
     border:1px solid var(--line);
@@ -226,14 +229,17 @@ const SEED_PROJECTS = [
   { id: uid(), title: "Campus Carpool Matcher", owner: "Rohan Iyer", need: ["React", "Node.js", "Maps API"], members: 2, seats: 4, desc: "Matches students commuting from similar routes for shared rides.", joinedBy: [] },
   { id: uid(), title: "AI Notes Summarizer", owner: "Sanya Mehta", need: ["Python", "NLP", "Flask"], members: 3, seats: 4, desc: "Summarizes lecture PDFs into structured revision notes.", joinedBy: [] },
   { id: uid(), title: "CampusConnect Mobile", owner: "Melbourne D'costa", need: ["React Native", "REST APIs"], members: 1, seats: 3, desc: "A companion mobile client focused on notifications and QR attendance.", joinedBy: [] },
+  { id: uid(), title: "Smart Attendance Portal", owner: "Manav Chaurasia", need: ["Express", "JWT", "MongoDB"], members: 3, seats: 5, desc: "Attendance system with QR login and role-based dashboards.", joinedBy: [] },
+  { id: uid(), title: "Docker Deployment Helper", owner: "Parth Gupta", need: ["Docker", "CI/CD", "Kubernetes"], members: 2, seats: 4, desc: "A toolkit for containerizing apps and automating pipeline deployment.", joinedBy: [] },
+  { id: uid(), title: "Campus Ops Dashboard", owner: "Ayaan Sheikh", need: ["AWS", "Terraform", "Node.js"], members: 2, seats: 4, desc: "Infrastructure dashboard for clubs and placement teams to manage events.", joinedBy: [] },
 ];
 
 const SEED_SKILL_STUDENTS = [
-  { name: "Manav Chaurasia", roll: "261738", skills: ["Spring Boot", "Java", "MySQL"], projects: 5, verified: true },
-  { name: "Parth Gupta", roll: "261777", skills: ["React", "Java", "Docker"], projects: 4, verified: true },
-  { name: "Melbourne D'costa", roll: "261782", skills: ["React Native", "UI Design", "Figma"], projects: 6, verified: true },
-  { name: "Sanya Mehta", roll: "261701", skills: ["Python", "NLP", "Data Analysis"], projects: 3, verified: false },
-  { name: "Ayaan Sheikh", roll: "261715", skills: ["AWS", "DevOps", "Docker"], projects: 2, verified: true },
+  { name: "Manav Chaurasia", roll: "261738", dept: "TY IT", email: "manav.c@tcsc.edu.in", skills: ["Spring Boot", "Java", "MySQL"], projects: 5, verified: true, bio: "Backend lead building secure campus services and automation tools." },
+  { name: "Parth Gupta", roll: "261777", dept: "TY IT", email: "parth.gupta@tcsc.edu.in", skills: ["React", "Java", "Docker"], projects: 4, verified: true, bio: "Full-stack developer focused on Java systems and cloud deployments." },
+  { name: "Melbourne D'costa", roll: "261782", dept: "TY IT", email: "melbourne.dc@tcsc.edu.in", skills: ["React Native", "UI Design", "Figma"], projects: 6, verified: true, bio: "Mobile product designer and React Native specialist." },
+  { name: "Sanya Mehta", roll: "261701", dept: "TY IT", email: "sanya.mehta@tcsc.edu.in", skills: ["Python", "NLP", "Data Analysis"], projects: 3, verified: false, bio: "Data science student building NLP tools for note summarization." },
+  { name: "Ayaan Sheikh", roll: "261715", dept: "TY IT", email: "ayaan.sheikh@tcsc.edu.in", skills: ["AWS", "DevOps", "Docker"], projects: 2, verified: true, bio: "DevOps enthusiast working on campus automation and CI/CD workflows." },
 ];
 
 const SEED_MARKET = [
@@ -272,7 +278,11 @@ function seedData() {
     notifications: [
       { id: uid(), text: "Dr. Anita Rao posted a new announcement in Database Systems.", time: "10m ago", unread: true },
       { id: uid(), text: "Your Skill Discovery profile was viewed by Placement Cell.", time: "3h ago", unread: true },
-      { id: uid(), text: "RoboWars 2026 registration closes in 8 days.", time: "5h ago", unread: false },
+      { id: uid(), text: "RoboWars 2026 registration closes in 8 days.", time: "5h ago", unread: true },
+      { id: uid(), text: "New marketplace listing: Graphic Tablet posted by Rohan.", time: "40m ago", unread: true },
+      { id: uid(), text: "A student viewed your profile on Explore People.", time: "1h ago", unread: true },
+      { id: uid(), text: "Found item reported in Canteen — check Lost & Found.", time: "12m ago", unread: true },
+      { id: uid(), text: "New message from Placement Cell about your application.", time: "2m ago", unread: true },
     ],
     settings: {
       notifEvents: true, notifPlacement: true, notifFaculty: true, notifDM: true, notifMarket: true,
@@ -393,8 +403,15 @@ export default function App() {
       setTheme(savedTheme);
 
       let u = savedUsers;
+      const defaultAdmin = { name: "Campus Admin", email: "admin@tcsc.edu.in", password: "admin123", roll: "000000", dept: "Administration", role: "admin", bio: "Admin user with full platform access.", skills: ["Operations", "Governance"] };
       if (!u) {
-        u = [{ name: "Parth Gupta", email: "parth.gupta@tcsc.edu.in", password: "campus123", roll: "261777", dept: "B.Sc. IT — TY", role: "student", bio: "Full-stack builder. Java/Spring Boot + React. Exploring cloud & DevOps.", skills: ["Java", "Spring Boot", "React", "MySQL", "REST APIs", "Docker"] }];
+        u = [
+          { name: "Parth Gupta", email: "parth.gupta@tcsc.edu.in", password: "campus123", roll: "261777", dept: "B.Sc. IT — TY", role: "student", bio: "Full-stack builder. Java/Spring Boot + React. Exploring cloud & DevOps.", skills: ["Java", "Spring Boot", "React", "MySQL", "REST APIs", "Docker"] },
+          defaultAdmin,
+        ];
+        await storageSet("cc_users", u);
+      } else if (!u.some((x) => x.email.toLowerCase() === defaultAdmin.email.toLowerCase())) {
+        u = [...u, defaultAdmin];
         await storageSet("cc_users", u);
       }
       setUsers(u);
@@ -620,6 +637,18 @@ function MainApp({ me, updateMe, role, setRole, data, persistData, logout, toast
   const [view, setView] = useState("home");
   const [navOpen, setNavOpen] = useState(false);
   const unreadCount = data.notifications.filter((n) => n.unread).length;
+  const sectionAlerts = {
+    home: data.notifications.filter((n) => n.unread && /announcement|update|news|feed|dashboard/i.test(n.text)).length,
+    explore: data.notifications.filter((n) => n.unread && /profile|people|search|connect|network/i.test(n.text)).length,
+    events: data.notifications.filter((n) => n.unread && /event|workshop|talk|registration|seminar|conference|session|webinar/i.test(n.text)).length,
+    placement: data.notifications.filter((n) => n.unread && /placement|drive|application|internship|T&P|Placement Cell/i.test(n.text)).length,
+    skill: data.notifications.filter((n) => n.unread && /skill|portfolio|profile|viewed|endorsement|recruit/i.test(n.text)).length,
+    projects: data.notifications.filter((n) => n.unread && /project|team|collaboration|club|build|repo|hackathon/i.test(n.text)).length,
+    market: data.notifications.filter((n) => n.unread && /marketplace|listing|seller|buy|sell|order|price|item/i.test(n.text)).length,
+    lostfound: data.notifications.filter((n) => n.unread && /lost|found|duplicate entry|front desk|missing|recovered/i.test(n.text)).length,
+    messages: data.notifications.filter((n) => n.unread && /message|dm|direct message|chat|inbox|reply/i.test(n.text)).length,
+    notifications: unreadCount,
+  };
   const showDashboard = role !== "student";
 
   function go(v) { setView(v); setNavOpen(false); }
@@ -679,16 +708,39 @@ function MainApp({ me, updateMe, role, setRole, data, persistData, logout, toast
           )}
           {NAV_ITEMS.map((n) => {
             const Icon = n.icon;
+            const count = sectionAlerts[n.key] || 0;
             return (
-              <div key={n.key} onClick={() => go(n.key)} className={`cc-navlink ${view === n.key ? "active" : ""}`}>
-                <Icon size={16} /> {n.label}
+              <div key={n.key} onClick={() => go(n.key)} className={`cc-navlink ${view === n.key ? "active" : ""}`} style={{ position: "relative" }}>
+                <Icon size={16} />
+                <span>{n.label}</span>
+                {count > 0 && (
+                  <span style={{
+                    position: "absolute",
+                    right: 12,
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    background: "var(--coral)",
+                    color: n.key === "notifications" ? "#fff" : "transparent",
+                    fontSize: 10,
+                    fontWeight: 700,
+                    borderRadius: 999,
+                    minWidth: n.key === "notifications" ? 18 : 10,
+                    height: n.key === "notifications" ? 18 : 10,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: n.key === "notifications" ? "0 5px" : 0,
+                  }}>
+                    {n.key === "notifications" ? count : ""}
+                  </span>
+                )}
               </div>
             );
           })}
           <div style={{ height: 1, background: "var(--line)", margin: "8px 0" }} />
           <div onClick={() => go("profile")} className={`cc-navlink ${view === "profile" ? "active" : ""}`}><Sparkles size={16} /> My profile</div>
           <div onClick={() => go("settings")} className={`cc-navlink ${view === "settings" ? "active" : ""}`}><SettingsIcon size={16} /> Settings</div>
-          <button className="btn-cc-danger" style={{ width: "100%", marginTop: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }} onClick={logout}><LogOut size={15} /> Log out</button>
+          <button className="btn-logout" style={{ width: "100%", marginTop: 14 }} onClick={logout}><LogOut size={15} /> Log out</button>
         </div>
 
         {/* Main content */}
@@ -871,7 +923,10 @@ function HomeFeed({ me, data, persistData, toast, onNavigate }) {
 
 function ExplorePeople() {
   const [q, setQ] = useState("");
+  const [selected, setSelected] = useState(null);
   const people = SEED_SKILL_STUDENTS.filter((s) => s.name.toLowerCase().includes(q.toLowerCase()));
+  const selectedProjects = selected ? SEED_PROJECTS.filter((p) => p.owner === selected.name) : [];
+
   return (
     <div>
       <SectionHead eyebrow="Student directory" title="Explore people" sub="Find students, faculty and clubs across campus." />
@@ -879,9 +934,62 @@ function ExplorePeople() {
         <SearchIcon size={15} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--slate)" }} />
         <input className="cc-input" style={{ paddingLeft: 34 }} placeholder="Search by name…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
+
+      {selected && (
+        <div className="cc-card" style={{ padding: 18, marginBottom: 18, borderLeft: "3px solid var(--marigold)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+            <div style={{ display: "flex", gap: 12, alignItems: "center", minWidth: 0 }}>
+              <Avatar name={selected.name} size={54} />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontWeight: 700, fontSize: 16 }}>
+                  {selected.name}
+                  {selected.verified && <span className="cc-chip" style={{ borderColor: "var(--teal)", color: "var(--teal)", background: "var(--surface)" }}><CheckCircle2 size={11} /> Verified</span>}
+                </div>
+                <div className="font-mono" style={{ fontSize: 11, color: "var(--slate)", marginTop: 4 }}>
+                  #{selected.roll} · {selected.dept}
+                </div>
+                <div className="font-mono" style={{ fontSize: 11, color: "var(--slate)", marginTop: 3 }}>
+                  {selected.email}
+                </div>
+              </div>
+            </div>
+            <button className="btn-cc-ghost" style={{ minWidth: 130 }} onClick={() => setSelected(null)}>Back to directory</button>
+          </div>
+
+          <p style={{ marginTop: 16, lineHeight: 1.6, color: "var(--ink-2)" }}>{selected.bio}</p>
+
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 14 }}>
+            {selected.skills.map((sk) => <span key={sk} className="cc-chip">{sk}</span>)}
+          </div>
+
+          <div style={{ marginTop: 20 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+              <div style={{ fontWeight: 700 }}>Projects by {selected.name}</div>
+              <span className="cc-chip" style={{ borderColor: "var(--marigold)", color: "var(--marigold)", background: "var(--surface)" }}>{selectedProjects.length} items</span>
+            </div>
+            {selectedProjects.length > 0 ? (
+              <div style={{ display: "grid", gap: 12 }}>
+                {selectedProjects.map((p) => (
+                  <div key={p.id} className="cc-card" style={{ padding: 14, border: "1px solid var(--line)" }}>
+                    <div style={{ fontWeight: 700, marginBottom: 6 }}>{p.title}</div>
+                    <div style={{ fontSize: 12, color: "var(--slate)", marginBottom: 8 }}>{p.desc}</div>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
+                      <span className="cc-chip">Members: {p.members}/{p.seats}</span>
+                      <span className="cc-chip">Needs: {p.need.join(", ")}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <Empty>This person hasn’t shared any projects yet.</Empty>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="cc-grid-2">
         {people.map((s) => (
-          <div key={s.roll} className="cc-card" style={{ padding: 14, display: "flex", gap: 12, alignItems: "center" }}>
+          <div key={s.roll} className="cc-card cc-rise" style={{ padding: 14, display: "flex", gap: 12, alignItems: "center", cursor: "pointer" }} onClick={() => setSelected(s)}>
             <Avatar name={s.name} size={42} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 700, fontSize: 13.5, display: "flex", alignItems: "center", gap: 5 }}>{s.name} {s.verified && <CheckCircle2 size={14} color="var(--teal)" />}</div>
@@ -994,18 +1102,74 @@ function PlacementView({ data, persistData, toast }) {
 
 function SkillDiscovery() {
   const [filter, setFilter] = useState("");
+  const [selected, setSelected] = useState(null);
   const filtered = SEED_SKILL_STUDENTS.filter((s) => !filter || s.skills.some((sk) => sk.toLowerCase().includes(filter.toLowerCase())));
+  const selectedProjects = selected ? SEED_PROJECTS.filter((p) => p.owner === selected.name) : [];
+
   return (
     <div>
-      <SectionHead eyebrow="Talent registry" title="Skill discovery" sub="Faculty and placement officers can search verified student skills and projects." />
+      <SectionHead
+        eyebrow="Talent registry"
+        title="Skill discovery"
+        sub="Faculty and placement officers can search verified student skills and projects."
+        action={selected ? <button className="btn-cc-ghost" onClick={() => setSelected(null)}>Back to search</button> : null}
+      />
+
       <div style={{ position: "relative", maxWidth: 340, marginBottom: 16 }}>
         <Award size={15} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--slate)" }} />
         <input className="cc-input" style={{ paddingLeft: 34 }} placeholder="e.g. React, Java, Docker…" value={filter} onChange={(e) => setFilter(e.target.value)} />
       </div>
+
+      {selected && (
+        <div className="cc-card" style={{ padding: 16, marginBottom: 18, borderLeft: "3px solid var(--marigold)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 15, display: "flex", alignItems: "center", gap: 8 }}>
+                {selected.name}
+                {selected.verified && (
+                  <span className="cc-chip" style={{ borderColor: "var(--teal)", color: "var(--teal)", background: "var(--surface)" }}><CheckCircle2 size={11} /> Verified</span>
+                )}
+              </div>
+              <div className="font-mono" style={{ fontSize: 11, color: "var(--slate)", marginTop: 6 }}>
+                #{selected.roll} · {selected.projects} projects
+              </div>
+            </div>
+            <button className="btn-cc-ghost" onClick={() => setSelected(null)}>Close profile</button>
+          </div>
+
+          <div style={{ marginTop: 14, display: "flex", gap: 10, flexWrap: "wrap" }}>
+            {selected.skills.map((sk) => <span key={sk} className="cc-chip">{sk}</span>)}
+          </div>
+
+          <div style={{ marginTop: 20 }}>
+            <div style={{ fontWeight: 700, marginBottom: 8 }}>Projects by {selected.name}</div>
+            {selectedProjects.length > 0 ? (
+              <div style={{ display: "grid", gap: 12 }}>
+                {selectedProjects.map((p) => (
+                  <div key={p.id} className="cc-card" style={{ padding: 12, border: "1px solid var(--line)" }}>
+                    <div style={{ fontWeight: 700, marginBottom: 6 }}>{p.title}</div>
+                    <div style={{ fontSize: 12, color: "var(--slate)", marginBottom: 8 }}>{p.desc}</div>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
+                      <span className="cc-chip">Members: {p.members}/{p.seats}</span>
+                      <span className="cc-chip">Needs: {p.need.join(", ")}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <Empty>No projects found for this student yet.</Empty>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="cc-grid-2">
         {filtered.map((s) => (
-          <div key={s.roll} className="cc-card" style={{ padding: 14 }}>
-            <div style={{ fontWeight: 700, fontSize: 13.5, display: "flex", alignItems: "center", gap: 6 }}>{s.name} {s.verified && <span className="cc-chip" style={{ borderColor: "var(--teal)", color: "var(--teal)", background: "var(--surface)" }}><CheckCircle2 size={11} /> Verified</span>}</div>
+          <div key={s.roll} className="cc-card cc-rise" style={{ padding: 14, cursor: "pointer" }} onClick={() => setSelected(s)}>
+            <div style={{ fontWeight: 700, fontSize: 13.5, display: "flex", alignItems: "center", gap: 6 }}>
+              {s.name}
+              {s.verified && <span className="cc-chip" style={{ borderColor: "var(--teal)", color: "var(--teal)", background: "var(--surface)" }}><CheckCircle2 size={11} /> Verified</span>}
+            </div>
             <div className="font-mono" style={{ fontSize: 11, color: "var(--slate)", marginTop: 2 }}>#{s.roll} · {s.projects} projects</div>
             <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 8 }}>{s.skills.map((sk) => <span key={sk} className="cc-chip">{sk}</span>)}</div>
           </div>
@@ -1144,7 +1308,9 @@ function LostFoundView({ me, data, persistData, toast }) {
             </div>
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
               <span className="cc-chip">{l.status}</span>
-              {l.status === "Open" && <button className="btn-cc-ghost" style={{ padding: "6px 12px" }} onClick={() => resolve(l.id)}>Mark resolved</button>}
+              {l.status === "Open" && me.role === "admin" && (
+                <button className="btn-cc-ghost" style={{ padding: "6px 12px" }} onClick={() => resolve(l.id)}>Mark resolved</button>
+              )}
             </div>
           </div>
         ))}
