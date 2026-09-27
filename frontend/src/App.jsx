@@ -6,6 +6,31 @@ import {
   X, LogOut, Menu, ChevronLeft, MapPin, Send, Sparkles, Sun, Moon,
   Users, TrendingUp, Activity, ShieldAlert
 } from "lucide-react";
+import {
+  apiLogin,
+  apiRegister,
+  apiGetPosts,
+  apiCreatePost,
+  apiToggleLike,
+  apiAddComment,
+  apiGetEvents,
+  apiCreateEvent,
+  apiRegisterEvent,
+  apiGetJobs,
+  apiCreateJob,
+  apiApplyJob,
+  apiGetProjects,
+  apiCreateProject,
+  apiJoinProject,
+  apiGetMarket,
+  apiCreateMarketItem,
+  apiMarkItemSold,
+  apiGetLostFound,
+  apiReportLostFound,
+  apiUpdateLostFoundStatus,
+  apiGetNotifications,
+  apiMarkNotificationRead,
+} from "./api";
 
 /* =========================================================================
    CampusConnect — fully working single-file React app
@@ -416,7 +441,48 @@ export default function App() {
       }
       setUsers(u);
 
-      const d = savedData || seedData();
+      // Fetch live data from backend APIs (MongoDB Atlas)
+      let livePosts = [];
+      let liveEvents = [];
+      let liveJobs = [];
+      let liveProjects = [];
+      let liveMarket = [];
+      let liveLostFound = [];
+      let liveNotifs = [];
+
+      try {
+        const [pRes, eRes, jRes, prRes, mRes, lRes, nRes] = await Promise.all([
+          apiGetPosts(),
+          apiGetEvents(),
+          apiGetJobs(),
+          apiGetProjects(),
+          apiGetMarket(),
+          apiGetLostFound(),
+          apiGetNotifications(),
+        ]);
+        if (pRes?.success && pRes.data?.length) livePosts = pRes.data.map((p) => ({ ...p, id: p._id || p.id, authorEmail: p.authorEmail || "", likedBy: (p.likes || []).map((l) => (typeof l === "object" ? l.email || l._id : l)), comments: (p.comments || []).map((c) => ({ a: c.userName, t: c.text })), savedBy: [] }));
+        if (eRes?.success && eRes.data?.length) liveEvents = eRes.data.map((e) => ({ ...e, id: e._id || e.id, registered: e.registeredCount || 0 }));
+        if (jRes?.success && jRes.data?.length) liveJobs = jRes.data.map((j) => ({ ...j, id: j._id || j.id, applicants: j.applicantsCount || 0 }));
+        if (prRes?.success && prRes.data?.length) liveProjects = prRes.data.map((pr) => ({ ...pr, id: pr._id || pr.id, owner: pr.ownerName || "", members: (pr.members || []).length, joinedBy: [] }));
+        if (mRes?.success && mRes.data?.length) liveMarket = mRes.data.map((m) => ({ ...m, id: m._id || m.id }));
+        if (lRes?.success && lRes.data?.length) liveLostFound = lRes.data.map((l) => ({ ...l, id: l._id || l.id }));
+        if (nRes?.success && nRes.data?.length) liveNotifs = nRes.data.map((n) => ({ ...n, id: n._id || n.id, time: "recent" }));
+      } catch (err) {
+        console.warn("Backend API fetch fallback to local:", err);
+      }
+
+      const defaultData = seedData();
+      const d = {
+        ...defaultData,
+        ...(savedData || {}),
+        posts: livePosts.length ? livePosts : (savedData?.posts || defaultData.posts),
+        events: liveEvents.length ? liveEvents : (savedData?.events || defaultData.events),
+        jobs: liveJobs.length ? liveJobs : (savedData?.jobs || defaultData.jobs),
+        projects: liveProjects.length ? liveProjects : (savedData?.projects || defaultData.projects),
+        market: liveMarket.length ? liveMarket : (savedData?.market || defaultData.market),
+        lostFound: liveLostFound.length ? liveLostFound : (savedData?.lostFound || defaultData.lostFound),
+        notifications: liveNotifs.length ? liveNotifs : (savedData?.notifications || defaultData.notifications),
+      };
       setData(d);
       if (!savedData) await storageSet("cc_data", d);
 
@@ -445,7 +511,18 @@ export default function App() {
     });
   }
 
-  function handleLogin(email, password) {
+  async function handleLogin(email, password) {
+    const apiRes = await apiLogin(email, password);
+    if (apiRes.success && apiRes.user) {
+      const u = apiRes.user;
+      setSession(u.email);
+      setMe(u);
+      setRole(u.role);
+      storageSet("cc_session", u.email);
+      setView("home");
+      toast(`Welcome back, ${u.name.split(" ")[0]}`);
+      return;
+    }
     const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
     if (!found) return toast("No account found for that email. Try registering.");
     if (found.password !== password) return toast("Incorrect password.");
@@ -454,8 +531,11 @@ export default function App() {
     setView("home");
     toast(`Welcome back, ${found.name.split(" ")[0]}`);
   }
-  function handleRegister(profile) {
+  async function handleRegister(profile) {
     if (users.some((u) => u.email.toLowerCase() === profile.email.toLowerCase())) { toast("An account with that email already exists."); return false; }
+    try {
+      await apiRegister(profile);
+    } catch (e) {}
     const next = [...users, profile];
     persistUsers(next);
     setSession(profile.email); setMe(profile); setRole(profile.role);
@@ -747,8 +827,8 @@ function MainApp({ me, updateMe, role, setRole, data, persistData, logout, toast
         <div style={{ flex: 1, minWidth: 0, padding: "24px 32px 90px", maxWidth: 1180, margin: "0 auto", width: "100%" }}>
           {view === "home" && (role === "student" ? <HomeFeed me={me} data={data} persistData={persistData} toast={toast} onNavigate={go} /> : <RoleDashboard role={role} data={data} persistData={persistData} toast={toast} setView={go} />)}
           {view === "explore" && <ExplorePeople />}
-          {view === "events" && <EventsView data={data} persistData={persistData} toast={toast} />}
-          {view === "placement" && <PlacementView data={data} persistData={persistData} toast={toast} />}
+          {view === "events" && <EventsView me={me} data={data} persistData={persistData} toast={toast} />}
+          {view === "placement" && <PlacementView me={me} data={data} persistData={persistData} toast={toast} />}
           {view === "skill" && <SkillDiscovery />}
           {view === "projects" && <ProjectsView me={me} data={data} persistData={persistData} toast={toast} />}
           {view === "market" && <MarketView me={me} data={data} persistData={persistData} toast={toast} />}
@@ -792,22 +872,33 @@ function HomeFeed({ me, data, persistData, toast, onNavigate }) {
   const [commentDraft, setCommentDraft] = useState({});
   const [openComments, setOpenComments] = useState({});
 
-  function addPost() {
+  async function addPost() {
     if (!draft.trim()) return;
-    persistData((d) => ({ ...d, posts: [{ id: uid(), authorEmail: me.email, authorName: me.name, role: me.role, dept: me.dept, time: "just now", text: draft.trim(), tag: "Update", likedBy: [], comments: [], savedBy: [] }, ...d.posts] }));
-    setDraft(""); toast("Post published");
+    const localId = uid();
+    const newPost = { id: localId, authorEmail: me.email, authorName: me.name, role: me.role, dept: me.dept || "Campus", time: "just now", text: draft.trim(), tag: "Update", likedBy: [], comments: [], savedBy: [] };
+    persistData((d) => ({ ...d, posts: [newPost, ...d.posts] }));
+    setDraft("");
+    toast("Post published");
+    try {
+      const res = await apiCreatePost({ text: newPost.text, tag: newPost.tag });
+      if (res?.success && res.data) {
+        persistData((d) => ({ ...d, posts: d.posts.map((p) => (p.id === localId ? { ...p, id: res.data._id || res.data.id } : p)) }));
+      }
+    } catch (e) {}
   }
-  function toggleLike(id) {
-    persistData((d) => ({ ...d, posts: d.posts.map((p) => p.id !== id ? p : { ...p, likedBy: p.likedBy.includes(me.email) ? p.likedBy.filter((e) => e !== me.email) : [...p.likedBy, me.email] }) }));
+  async function toggleLike(id) {
+    persistData((d) => ({ ...d, posts: d.posts.map((p) => (p.id !== id ? p : { ...p, likedBy: p.likedBy.includes(me.email) ? p.likedBy.filter((e) => e !== me.email) : [...p.likedBy, me.email] })) }));
+    try { await apiToggleLike(id); } catch (e) {}
   }
   function toggleSave(id) {
-    persistData((d) => ({ ...d, posts: d.posts.map((p) => p.id !== id ? p : { ...p, savedBy: p.savedBy.includes(me.email) ? p.savedBy.filter((e) => e !== me.email) : [...p.savedBy, me.email] }) }));
+    persistData((d) => ({ ...d, posts: d.posts.map((p) => (p.id !== id ? p : { ...p, savedBy: p.savedBy.includes(me.email) ? p.savedBy.filter((e) => e !== me.email) : [...p.savedBy, me.email] })) }));
   }
-  function addComment(id) {
+  async function addComment(id) {
     const text = (commentDraft[id] || "").trim();
     if (!text) return;
     persistData((d) => ({ ...d, posts: d.posts.map((p) => (p.id === id ? { ...p, comments: [...p.comments, { a: me.name, t: text }] } : p)) }));
     setCommentDraft((c) => ({ ...c, [id]: "" }));
+    try { await apiAddComment(id, text); } catch (e) {}
   }
 
   const savedCount = data.posts.filter((p) => p.savedBy.includes(me.email)).length;
@@ -1006,21 +1097,103 @@ function ExplorePeople() {
 
 /* -------------------------------- Events ------------------------------------ */
 
-function EventsView({ data, persistData, toast }) {
-  function toggleRegister(ev) {
-    const registered = data.myEventIds.includes(ev.id);
-    persistData((d) => ({ ...d, myEventIds: registered ? d.myEventIds.filter((id) => id !== ev.id) : [...d.myEventIds, ev.id], events: d.events.map((e) => (e.id === ev.id ? { ...e, registered: e.registered + (registered ? -1 : 1) } : e)) }));
-    toast(registered ? `Unregistered from ${ev.title}` : `Registered for ${ev.title}`);
+function EventsView({ me, data, persistData, toast }) {
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ title: "", host: me?.name || "Campus Club", date: "25 Oct 2026", time: "10:00 AM", venue: "Auditorium", cap: 100, fee: "Free", desc: "", tags: "Workshop" });
+
+  async function createEvent(e) {
+    e.preventDefault();
+    if (!form.title.trim()) return;
+    const localId = uid();
+    const newEvent = {
+      id: localId,
+      title: form.title,
+      host: form.host,
+      date: form.date,
+      time: form.time,
+      venue: form.venue,
+      cap: Number(form.cap) || 100,
+      registered: 0,
+      fee: form.fee,
+      desc: form.desc,
+      tags: form.tags.split(",").map((t) => t.trim()).filter(Boolean),
+    };
+    persistData((d) => ({ ...d, events: [newEvent, ...d.events] }));
+    setShowForm(false);
+    setForm({ title: "", host: me?.name || "Campus Club", date: "25 Oct 2026", time: "10:00 AM", venue: "Auditorium", cap: 100, fee: "Free", desc: "", tags: "Workshop" });
+    toast("Event created successfully");
+
+    try {
+      const res = await apiCreateEvent({
+        title: newEvent.title,
+        host: newEvent.host,
+        date: newEvent.date,
+        time: newEvent.time,
+        venue: newEvent.venue,
+        cap: newEvent.cap,
+        fee: newEvent.fee,
+        desc: newEvent.desc,
+        tags: newEvent.tags,
+      });
+      if (res?.success && res.data) {
+        persistData((d) => ({ ...d, events: d.events.map((ev) => (ev.id === localId ? { ...ev, id: res.data._id || res.data.id } : ev)) }));
+      }
+    } catch (err) {}
   }
+
+  async function toggleRegister(ev) {
+    const registered = data.myEventIds.includes(ev.id);
+    persistData((d) => ({
+      ...d,
+      myEventIds: registered ? d.myEventIds.filter((id) => id !== ev.id) : [...d.myEventIds, ev.id],
+      events: d.events.map((e) => (e.id === ev.id ? { ...e, registered: e.registered + (registered ? -1 : 1) } : e)),
+    }));
+    toast(registered ? `Unregistered from ${ev.title}` : `Registered for ${ev.title}`);
+    if (!registered) {
+      try {
+        await apiRegisterEvent(ev.id || ev._id);
+      } catch (err) {}
+    }
+  }
+
   return (
     <div>
-      <SectionHead eyebrow="Campus calendar" title="Events" sub="Workshops, tournaments and talks happening on campus." />
+      <SectionHead
+        eyebrow="Campus calendar"
+        title="Events"
+        sub="Workshops, tournaments and talks happening on campus."
+        action={<button className="btn-cc-accent" onClick={() => setShowForm((s) => !s)}>{showForm ? "Cancel" : "+ New event"}</button>}
+      />
+
+      {showForm && (
+        <form onSubmit={createEvent} className="cc-card cc-rise" style={{ padding: 16, marginBottom: 18 }}>
+          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12 }}>Create New Campus Event</div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+            <input required className="cc-input" placeholder="Event Title" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
+            <input required className="cc-input" placeholder="Host / Organizing Club" value={form.host} onChange={(e) => setForm((f) => ({ ...f, host: e.target.value }))} />
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 10 }}>
+            <input required className="cc-input" placeholder="Date (e.g. 25 Oct 2026)" value={form.date} onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))} />
+            <input required className="cc-input" placeholder="Time (e.g. 10:00 AM)" value={form.time} onChange={(e) => setForm((f) => ({ ...f, time: e.target.value }))} />
+            <input required className="cc-input" placeholder="Venue (e.g. Main Auditorium)" value={form.venue} onChange={(e) => setForm((f) => ({ ...f, venue: e.target.value }))} />
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 2fr", gap: 10, marginBottom: 10 }}>
+            <input type="number" min={1} className="cc-input" placeholder="Capacity (e.g. 100)" value={form.cap} onChange={(e) => setForm((f) => ({ ...f, cap: e.target.value }))} />
+            <input className="cc-input" placeholder="Fee (e.g. Free or ₹100)" value={form.fee} onChange={(e) => setForm((f) => ({ ...f, fee: e.target.value }))} />
+            <input className="cc-input" placeholder="Tags (comma separated)" value={form.tags} onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))} />
+          </div>
+          <textarea required className="cc-input" rows={2} style={{ marginBottom: 12 }} placeholder="Event description & details…" value={form.desc} onChange={(e) => setForm((f) => ({ ...f, desc: e.target.value }))} />
+          <button className="btn-cc-primary">Publish event</button>
+        </form>
+      )}
+
       <div className="cc-grid-2">
         {data.events.map((ev) => {
           const registered = data.myEventIds.includes(ev.id);
           const full = ev.registered >= ev.cap;
-          const pct = Math.round((ev.registered / ev.cap) * 100);
-          const stripe = ev.tags.includes("Placement") ? "var(--coral)" : ev.tags.includes("Workshop") ? "var(--violet)" : ev.tags.includes("Online") || ev.tags.includes("Talk") ? "var(--teal)" : "var(--marigold)";
+          const pct = Math.round((ev.registered / (ev.cap || 1)) * 100);
+          const tags = ev.tags || [];
+          const stripe = tags.includes("Placement") ? "var(--coral)" : tags.includes("Workshop") ? "var(--violet)" : tags.includes("Online") || tags.includes("Talk") ? "var(--teal)" : "var(--marigold)";
           return (
             <div key={ev.id} className="cc-card pin" style={{ padding: 14, position: "relative", "--stripe": stripe }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -1036,7 +1209,7 @@ function EventsView({ data, persistData, toast }) {
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--slate)", marginBottom: 4 }}><span>{ev.registered}/{ev.cap} registered</span><span>{pct}%</span></div>
                 <div className="cc-progress"><span style={{ width: pct + "%" }} /></div>
               </div>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>{ev.tags.map((t) => <span key={t} className="cc-chip" style={{ borderColor: "var(--teal)", color: "var(--teal)", background: "var(--surface)" }}>{t}</span>)}</div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>{tags.map((t) => <span key={t} className="cc-chip" style={{ borderColor: "var(--teal)", color: "var(--teal)", background: "var(--surface)" }}>{t}</span>)}</div>
               <button
                 disabled={!registered && full}
                 className={registered ? "btn-cc-danger" : "btn-cc-accent"}
@@ -1055,15 +1228,81 @@ function EventsView({ data, persistData, toast }) {
 
 /* ------------------------------- Placement ----------------------------------- */
 
-function PlacementView({ data, persistData, toast }) {
-  function apply(job) {
+function PlacementView({ me, data, persistData, toast }) {
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ company: "", role: "", ctc: "", type: "Full-time", deadline: "28 Jul 2026", location: "On-Campus" });
+
+  async function createJob(e) {
+    e.preventDefault();
+    if (!form.company.trim() || !form.role.trim()) return;
+    const localId = uid();
+    const newJob = {
+      id: localId,
+      company: form.company,
+      role: form.role,
+      ctc: form.ctc,
+      type: form.type,
+      deadline: form.deadline,
+      applicants: 0,
+    };
+    persistData((d) => ({ ...d, jobs: [newJob, ...d.jobs] }));
+    setShowForm(false);
+    setForm({ company: "", role: "", ctc: "", type: "Full-time", deadline: "28 Jul 2026", location: "On-Campus" });
+    toast("Job drive posted successfully");
+
+    try {
+      const res = await apiCreateJob({
+        company: newJob.company,
+        role: newJob.role,
+        ctc: newJob.ctc,
+        type: newJob.type,
+        deadline: newJob.deadline,
+        location: form.location,
+      });
+      if (res?.success && res.data) {
+        persistData((d) => ({ ...d, jobs: d.jobs.map((j) => (j.id === localId ? { ...j, id: res.data._id || res.data.id } : j)) }));
+      }
+    } catch (err) {}
+  }
+
+  async function apply(job) {
     if (data.myApplications.includes(job.id)) return;
     persistData((d) => ({ ...d, myApplications: [...d.myApplications, job.id], jobs: d.jobs.map((j) => (j.id === job.id ? { ...j, applicants: j.applicants + 1 } : j)) }));
     toast(`Applied to ${job.company} — ${job.role}`);
+    try {
+      await apiApplyJob(job.id || job._id, { studentName: me?.name, studentRoll: me?.roll });
+    } catch (err) {}
   }
+
   return (
     <div>
-      <SectionHead eyebrow="T&P office" title="Placement hub" sub="Track drives, applications and internship listings in one place." />
+      <SectionHead
+        eyebrow="T&P office"
+        title="Placement hub"
+        sub="Track drives, applications and internship listings in one place."
+        action={<button className="btn-cc-accent" onClick={() => setShowForm((s) => !s)}>{showForm ? "Cancel" : "+ Post drive"}</button>}
+      />
+
+      {showForm && (
+        <form onSubmit={createJob} className="cc-card cc-rise" style={{ padding: 16, marginBottom: 18 }}>
+          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12 }}>Post New Placement / Internship Drive</div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+            <input required className="cc-input" placeholder="Company Name (e.g. Google, TCS)" value={form.company} onChange={(e) => setForm((f) => ({ ...f, company: e.target.value }))} />
+            <input required className="cc-input" placeholder="Job Role (e.g. SDE Intern)" value={form.role} onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))} />
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 10 }}>
+            <input required className="cc-input" placeholder="CTC (e.g. ₹8.5 LPA)" value={form.ctc} onChange={(e) => setForm((f) => ({ ...f, ctc: e.target.value }))} />
+            <select className="cc-input" value={form.type} onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}>
+              <option>Full-time</option>
+              <option>Internship</option>
+              <option>Internship+PPO</option>
+            </select>
+            <input required className="cc-input" placeholder="Deadline (e.g. 28 Jul 2026)" value={form.deadline} onChange={(e) => setForm((f) => ({ ...f, deadline: e.target.value }))} />
+          </div>
+          <button className="btn-cc-primary">Publish drive</button>
+        </form>
+      )}
+
       <div style={{ display: "flex", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
         <StatCard label="Open drives" value={data.jobs.length} color="var(--coral)" icon={Briefcase} />
         <StatCard label="My applications" value={data.myApplications.length} color="var(--marigold-d)" icon={CheckCircle2} />
@@ -1186,16 +1425,35 @@ function ProjectsView({ me, data, persistData, toast }) {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ title: "", need: "", desc: "", seats: 3 });
 
-  function join(p) {
+  async function join(p) {
     if (p.joinedBy.includes(me.email)) return;
     persistData((d) => ({ ...d, projects: d.projects.map((x) => (x.id === p.id ? { ...x, joinedBy: [...x.joinedBy, me.email], members: x.members + 1 } : x)) }));
     toast(`Joined ${p.title}`);
+    try {
+      await apiJoinProject(p.id || p._id);
+    } catch (e) {}
   }
-  function createProject(e) {
+  async function createProject(e) {
     e.preventDefault();
     if (!form.title.trim()) return;
-    persistData((d) => ({ ...d, projects: [{ id: uid(), title: form.title, owner: me.name, need: form.need.split(",").map((s) => s.trim()).filter(Boolean), members: 1, seats: Number(form.seats) || 3, desc: form.desc, joinedBy: [] }, ...d.projects] }));
-    setForm({ title: "", need: "", desc: "", seats: 3 }); setShowForm(false); toast("Project posted");
+    const localId = uid();
+    const newPr = { id: localId, title: form.title, owner: me.name, need: form.need.split(",").map((s) => s.trim()).filter(Boolean), members: 1, seats: Number(form.seats) || 3, desc: form.desc, joinedBy: [] };
+    persistData((d) => ({ ...d, projects: [newPr, ...d.projects] }));
+    setForm({ title: "", need: "", desc: "", seats: 3 });
+    setShowForm(false);
+    toast("Project posted");
+
+    try {
+      const res = await apiCreateProject({
+        title: newPr.title,
+        desc: newPr.desc,
+        need: newPr.need,
+        seats: newPr.seats,
+      });
+      if (res?.success && res.data) {
+        persistData((d) => ({ ...d, projects: d.projects.map((pr) => (pr.id === localId ? { ...pr, id: res.data._id || res.data.id } : pr)) }));
+      }
+    } catch (err) {}
   }
 
   return (
@@ -1233,13 +1491,35 @@ function MarketView({ me, data, persistData, toast }) {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ title: "", price: "", cond: "Good", cat: "Books" });
 
-  function sell(e) {
+  async function sell(e) {
     e.preventDefault();
     if (!form.title.trim() || !form.price.trim()) return;
-    persistData((d) => ({ ...d, market: [{ id: uid(), title: form.title, price: form.price, seller: me.name, cond: form.cond, cat: form.cat }, ...d.market] }));
-    setForm({ title: "", price: "", cond: "Good", cat: "Books" }); setShowForm(false); toast("Listed for sale");
+    const localId = uid();
+    const newItem = { id: localId, title: form.title, price: form.price, seller: me.name, cond: form.cond, cat: form.cat };
+    persistData((d) => ({ ...d, market: [newItem, ...d.market] }));
+    setForm({ title: "", price: "", cond: "Good", cat: "Books" });
+    setShowForm(false);
+    toast("Listed for sale");
+
+    try {
+      const res = await apiCreateMarketItem({
+        title: newItem.title,
+        price: newItem.price,
+        cond: newItem.cond,
+        cat: newItem.cat,
+      });
+      if (res?.success && res.data) {
+        persistData((d) => ({ ...d, market: d.market.map((m) => (m.id === localId ? { ...m, id: res.data._id || res.data.id } : m)) }));
+      }
+    } catch (err) {}
   }
-  function remove(id) { persistData((d) => ({ ...d, market: d.market.filter((m) => m.id !== id) })); toast("Listing removed"); }
+  async function remove(id) {
+    persistData((d) => ({ ...d, market: d.market.filter((m) => m.id !== id) }));
+    toast("Listing removed");
+    try {
+      await apiMarkItemSold(id);
+    } catch (err) {}
+  }
 
   return (
     <div>
@@ -1277,13 +1557,35 @@ function LostFoundView({ me, data, persistData, toast }) {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ type: "Lost", item: "", where: "" });
 
-  function report(e) {
+  async function report(e) {
     e.preventDefault();
     if (!form.item.trim()) return;
-    persistData((d) => ({ ...d, lostFound: [{ id: uid(), type: form.type, item: form.item, where: form.where, when: "Today", by: me.name, status: "Open" }, ...d.lostFound] }));
-    setForm({ type: "Lost", item: "", where: "" }); setShowForm(false); toast("Report submitted");
+    const localId = uid();
+    const newLF = { id: localId, type: form.type, item: form.item, where: form.where, when: "Today", by: me.name, status: "Open" };
+    persistData((d) => ({ ...d, lostFound: [newLF, ...d.lostFound] }));
+    setForm({ type: "Lost", item: "", where: "" });
+    setShowForm(false);
+    toast("Report submitted");
+
+    try {
+      const res = await apiReportLostFound({
+        type: newLF.type,
+        item: newLF.item,
+        where: newLF.where,
+        when: newLF.when,
+        by: newLF.by,
+      });
+      if (res?.success && res.data) {
+        persistData((d) => ({ ...d, lostFound: d.lostFound.map((l) => (l.id === localId ? { ...l, id: res.data._id || res.data.id } : l)) }));
+      }
+    } catch (err) {}
   }
-  function resolve(id) { persistData((d) => ({ ...d, lostFound: d.lostFound.map((l) => (l.id === id ? { ...l, status: "Resolved" } : l)) })); }
+  async function resolve(id) {
+    persistData((d) => ({ ...d, lostFound: d.lostFound.map((l) => (l.id === id ? { ...l, status: "Resolved" } : l)) }));
+    try {
+      await apiUpdateLostFoundStatus(id, "Resolved");
+    } catch (err) {}
+  }
 
   return (
     <div className="cc-panel">
