@@ -1,4 +1,5 @@
 import { v2 as cloudinary } from "cloudinary";
+import { put, del } from "@vercel/blob";
 import fs from "fs/promises";
 import path from "path";
 import crypto from "crypto";
@@ -20,6 +21,10 @@ export function isCloudinaryConfigured() {
     isConfiguredValue(process.env.CLOUDINARY_API_KEY) &&
     isConfiguredValue(process.env.CLOUDINARY_API_SECRET)
   );
+}
+
+export function isBlobConfigured() {
+  return isConfiguredValue(process.env.BLOB_READ_WRITE_TOKEN);
 }
 
 export function configureCloudinary() {
@@ -76,18 +81,38 @@ export async function uploadImageAsset(buffer, { folder = "general", mimeType = 
     };
   }
 
+  const ext = extFromMime(mimeType, originalName);
+  const fileName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${ext}`;
+
+  if (isBlobConfigured()) {
+    const blob = await put(`campusconnect/${safeFolder}/${fileName}`, buffer, {
+      access: "public",
+      contentType: mimeType || `image/${ext === "jpg" ? "jpeg" : ext}`,
+      addRandomSuffix: true,
+      token: process.env.BLOB_READ_WRITE_TOKEN.trim(),
+    });
+
+    return {
+      provider: "vercel-blob",
+      url: blob.url,
+      publicId: `blob:${blob.url}`,
+      format: ext,
+      bytes: buffer.length,
+      width: 0,
+      height: 0,
+    };
+  }
+
   if (process.env.VERCEL) {
     const err = new Error(
-      "Cloudinary credentials (CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET) must be configured in Vercel Environment Variables for cloud image uploads."
+      "Cloud image storage is not configured. Connect Vercel Blob (BLOB_READ_WRITE_TOKEN) or set Cloudinary credentials in Vercel Environment Variables."
     );
     err.statusCode = 503;
-    err.code = "CLOUDINARY_NOT_CONFIGURED";
+    err.code = "CLOUD_STORAGE_NOT_CONFIGURED";
     throw err;
   }
 
-  // Persistent local disk storage fallback when Cloudinary credentials are not configured locally
-  const ext = extFromMime(mimeType, originalName);
-  const fileName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${ext}`;
+  // Persistent local disk storage fallback when cloud credentials are not configured locally
   const targetDir = path.join(UPLOADS_ROOT, safeFolder);
   await fs.mkdir(targetDir, { recursive: true });
   const targetPath = path.join(targetDir, fileName);
@@ -123,6 +148,13 @@ export async function deleteImageAsset(publicId) {
       if (err.code === "ENOENT") return { result: "not_found" };
       throw err;
     }
+  }
+
+  if (String(publicId).startsWith("blob:")) {
+    if (!isBlobConfigured()) return { result: "skipped" };
+    const blobUrl = String(publicId).slice("blob:".length);
+    await del(blobUrl, { token: process.env.BLOB_READ_WRITE_TOKEN.trim() });
+    return { result: "ok" };
   }
 
   if (!configureCloudinary()) return { result: "skipped" };

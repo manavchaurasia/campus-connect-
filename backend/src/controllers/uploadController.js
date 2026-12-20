@@ -8,6 +8,7 @@ import Project from "../models/Project.js";
 import GalleryItem from "../models/GalleryItem.js";
 import {
   isCloudinaryConfigured,
+  isBlobConfigured,
   uploadImageAsset,
   deleteImageAsset,
 } from "../config/cloudinary.js";
@@ -81,10 +82,12 @@ async function processSingleFile(file, userId, folder, baseUrl) {
 
 export const getUploadStatus = async (req, res) => {
   const cloudinaryActive = isCloudinaryConfigured();
+  const blobActive = isBlobConfigured();
   res.status(200).json({
     success: true,
-    storageProvider: cloudinaryActive ? "cloudinary" : "local",
+    storageProvider: cloudinaryActive ? "cloudinary" : blobActive ? "vercel-blob" : "local",
     cloudinaryConfigured: cloudinaryActive,
+    blobConfigured: blobActive,
     maxSizeMB: 5,
     allowedFormats: ["jpg", "jpeg", "png", "webp"],
   });

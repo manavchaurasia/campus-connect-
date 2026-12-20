@@ -5,7 +5,7 @@ import helmet from "helmet";
 import morgan from "morgan";
 import rateLimit from "express-rate-limit";
 import connectDB, { isDbConnected } from "./src/config/db.js";
-import { isCloudinaryConfigured, UPLOADS_ROOT } from "./src/config/cloudinary.js";
+import { isCloudinaryConfigured, isBlobConfigured, UPLOADS_ROOT } from "./src/config/cloudinary.js";
 import { requireDb, notFoundHandler, errorHandler } from "./src/middleware/errorMiddleware.js";
 
 import authRoutes from "./src/routes/authRoutes.js";
@@ -64,20 +64,24 @@ const authLimiter = rateLimit({
   message: { success: false, message: "Too many auth requests, please try again shortly." },
 });
 
-app.get("/", (req, res) => {
+app.get("/", async (req, res) => {
+  await connectDB();
   res.json({
     success: true,
     service: "CampusConnect API",
     dbConnected: isDbConnected(),
     cloudinaryConfigured: isCloudinaryConfigured(),
+    blobConfigured: isBlobConfigured(),
   });
 });
 
-app.get("/api/health", (req, res) => {
+app.get("/api/health", async (req, res) => {
+  await connectDB();
   res.status(isDbConnected() ? 200 : 503).json({
     success: isDbConnected(),
     dbConnected: isDbConnected(),
     cloudinaryConfigured: isCloudinaryConfigured(),
+    blobConfigured: isBlobConfigured(),
     timestamp: new Date().toISOString(),
   });
 });
