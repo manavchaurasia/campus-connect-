@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { ArrowRight, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, PasswordInput } from "@/components/ui/input";
 import { resolveInstitution } from "@/institutionConfig";
 
 export default function LoginForm({ onLogin, setAuthStep }) {
@@ -75,9 +75,8 @@ export default function LoginForm({ onLogin, setAuthStep }) {
               Forgot password?
             </button>
           </div>
-          <Input
+          <PasswordInput
             required
-            type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter your password"

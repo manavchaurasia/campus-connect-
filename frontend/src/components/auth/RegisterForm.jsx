@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, PasswordInput } from "@/components/ui/input";
 import { ROLE_META } from "@/constants";
 import { resolveInstitution } from "@/institutionConfig";
 
@@ -104,7 +104,7 @@ export default function RegisterForm({ onRegister, setAuthStep }) {
 
       <div>
         <label className="text-xs font-semibold text-foreground block mb-1">Password</label>
-        <Input required type="password" minLength={6} placeholder="Minimum 6 characters" value={form.password} onChange={(e) => set("password", e.target.value)} className="h-9" />
+        <PasswordInput required minLength={6} placeholder="Minimum 6 characters" value={form.password} onChange={(e) => set("password", e.target.value)} className="h-9" autoComplete="new-password" />
       </div>
 
       <Button type="submit" disabled={submitting} className="w-full mt-2 h-10 text-xs font-bold">
