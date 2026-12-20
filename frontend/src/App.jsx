@@ -4,285 +4,454 @@ import {
   Search as SearchIcon, MessageSquare, Bell, Settings as SettingsIcon,
   LayoutDashboard, Plus, Heart, MessageCircle, Bookmark, CheckCircle2,
   X, LogOut, Menu, ChevronLeft, MapPin, Send, Sparkles, Sun, Moon,
-  Users, TrendingUp, Activity, ShieldAlert
+  Users, TrendingUp, Activity, ShieldAlert, GraduationCap, BookOpen,
+  Clock, ArrowRight, Share2, Filter, AlertCircle, Check, ChevronRight,
+  ShieldCheck, ExternalLink, Tag, FileText, CheckCheck, Terminal,
+  Building, Radio, Compass as CompassIcon, Layers, Shield
 } from "lucide-react";
 import {
-  apiLogin,
-  apiRegister,
-  apiGetPosts,
-  apiCreatePost,
-  apiToggleLike,
-  apiAddComment,
-  apiGetEvents,
-  apiCreateEvent,
-  apiRegisterEvent,
-  apiGetJobs,
-  apiCreateJob,
-  apiApplyJob,
-  apiGetProjects,
-  apiCreateProject,
-  apiJoinProject,
-  apiGetMarket,
-  apiCreateMarketItem,
-  apiMarkItemSold,
-  apiGetLostFound,
-  apiReportLostFound,
-  apiUpdateLostFoundStatus,
-  apiGetNotifications,
-  apiMarkNotificationRead,
+  apiLogin, apiRegister, apiGetPosts, apiCreatePost, apiToggleLike, apiAddComment,
+  apiGetEvents, apiCreateEvent, apiRegisterEvent, apiGetJobs, apiCreateJob, apiApplyJob,
+  apiGetProjects, apiCreateProject, apiJoinProject, apiGetMarket, apiCreateMarketItem,
+  apiMarkItemSold, apiGetLostFound, apiReportLostFound, apiUpdateLostFoundStatus,
+  apiGetNotifications, apiMarkNotificationRead,
 } from "./api";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
+import { resolveInstitution, DEFAULT_INSTITUTION, INSTITUTIONS } from "./institutionConfig";
+
 /* =========================================================================
-   CampusConnect — fully working single-file React app
-   Real auth, real state mutations, persisted via window.storage (per-user).
-   Visual system: institutional / professional (see design notes below).
+   CampusConnect — Master UI Transformation
+   Bespoke institutional product design inspired by:
+   - Motion Primitives (tactile micro-interactions, entrance motion, live indicators)
+   - Haikei (architectural blueprint grids, geometric badges, organic mesh)
+   - Realtime Colors (cohesive high-contrast academic palette)
+   - Godly (art-directed editorial layout, purposeful asymmetry, refined typography)
    ========================================================================= */
 
 const COLLEGE = "Thakur College of Science and Commerce";
+const COLLEGE_SHORT = "TCSC Autonomous";
+const COLLEGE_META = "Autonomous · Estd 1992 · Grade 'A' Accredited";
 
 const ROLE_META = {
-  student:   { label: "Student",           color: "#2563EB", cls: "role-student"   },
-  faculty:   { label: "Faculty",           color: "#0D9488", cls: "role-faculty"   },
-  club:      { label: "Club Coordinator",  color: "#7C3AED", cls: "role-club"      },
-  placement: { label: "Placement Cell",    color: "#B45309", cls: "role-placement" },
-  admin:     { label: "Admin",             color: "#0F172A", cls: "role-admin"     },
+  student: {
+    label: "Student",
+    badgeVariant: "student",
+    color: "hsl(24 88% 48%)",
+    icon: GraduationCap,
+    desc: "Academic profile, coursework, events & job applications",
+  },
+  faculty: {
+    label: "Faculty",
+    badgeVariant: "faculty",
+    color: "hsl(154 45% 36%)",
+    icon: BookOpen,
+    desc: "Notices, syllabus tracking & student mentorship",
+  },
+  club: {
+    label: "Club Coordinator",
+    badgeVariant: "club",
+    color: "hsl(268 70% 55%)",
+    icon: Users,
+    desc: "Campus societies, cultural activities & workshops",
+  },
+  placement: {
+    label: "Placement Cell",
+    badgeVariant: "placement",
+    color: "hsl(38 92% 50%)",
+    icon: Briefcase,
+    desc: "Corporate recruitments, internships & CTC analytics",
+  },
+  admin: {
+    label: "Administrator",
+    badgeVariant: "admin",
+    color: "hsl(0 0% 18%)",
+    icon: ShieldCheck,
+    desc: "Campus operations, system moderation & user registry",
+  },
 };
 
-const PALETTE = ["#2563EB", "#0D9488", "#7C3AED", "#B45309", "#0F172A", "#BE185C"];
+const PALETTE = ["#EA6C11", "#155E75", "#7C3AED", "#B45309", "#1F2937", "#0F766E", "#C2410C"];
 
 function initials(name) {
-  return (name || "?").split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  return (name || "?")
+    .split(" ")
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 }
+
 function avatarColor(seed) {
   let h = 0;
   for (const c of seed || "?") h = (h * 31 + c.charCodeAt(0)) % PALETTE.length;
   return PALETTE[h];
 }
+
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-}
-
-/* ------------------------------- global style ---------------------------- */
-/* Design notes: institutional / operations-software register — a records
-   office for a whole campus. Deep slate-navy ink, cool paper background,
-   a single confident blue for action, restrained per-role identity color
-   used only as a thin left-rail marker (like a filed-folder tab), not as
-   decoration. No hand-drawn or sticker motifs; flat 1px hairlines, soft
-   elevation shadows, consistent 8/12px radii. Display face: Manrope
-   (assured, geometric, but not novelty). Body: Inter. Data/labels: 
-   JetBrains Mono, used narrowly for IDs, prices, timestamps — the kind of
-   detail a registrar's system would monospace. */
-
-function GlobalStyle() {
-  return (
-    <style>{`
-      @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap');
-      html, body{ margin:0; padding:0; height:100%; width:100%; }
-      body{ display:block !important; place-items:unset !important; }
-      #root, #app{ width:100%; min-height:100vh; margin:0; padding:0; max-width:none; text-align:initial; display:block; }
-      .cc-root{ --ink:#0F172A; --ink-2:#020617; --ink-solid:#0F172A; --chalk:#F7F8FA; --chalk-2:#EEF1F5; --surface:#FFFFFF;
-        --marigold:#2563EB; --marigold-d:#1D4ED8; --teal:#0D9488; --coral:#B45309; --violet:#7C3AED; --pink:#BE185C;
-        --slate:#64748B; --line:#E2E8F0;
-        font-family:'Inter',sans-serif; background:
-          radial-gradient(700px circle at 12% -8%, rgba(37,99,235,.07), transparent 60%),
-          radial-gradient(600px circle at 100% 0%, rgba(124,58,237,.05), transparent 55%),
-          var(--chalk);
-        color:var(--ink);
-        width:100%; min-height:100vh; transition:background .15s ease, color .15s ease; }
-      .cc-root.theme-dark{ --ink:#E7ECF3; --ink-2:#FFFFFF; --ink-solid:#FFFFFF; --chalk:#0B1220; --chalk-2:#141F32; --surface:#111A2B;
-        --marigold:#3B82F6; --marigold-d:#60A5FA; --teal:#2DD4BF; --coral:#F59E0B; --violet:#A78BFA; --pink:#F472B6;
-        --slate:#8B99AE; --line:#243248; }
-      .cc-root.theme-dark{ background:
-          radial-gradient(700px circle at 12% -8%, rgba(59,130,246,.10), transparent 60%),
-          radial-gradient(600px circle at 100% 0%, rgba(167,139,250,.07), transparent 55%),
-          var(--chalk); }
-      .cc-root *{ box-sizing:border-box; }
-      .font-display{ font-family:'Manrope',sans-serif; letter-spacing:-.01em; }
-      .font-mono{ font-family:'JetBrains Mono',monospace; }
-      .cc-root ::-webkit-scrollbar{ width:9px; height:9px; }
-      .cc-root ::-webkit-scrollbar-thumb{ background:var(--line); border-radius:99px; }
-      .cc-scroll::-webkit-scrollbar{ display:none; }
-      .cc-scroll{ scrollbar-width:none; }
-      @keyframes ccRise{ from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:translateY(0)} }
-      .cc-rise{ animation:ccRise .25s ease both; }
-      @keyframes ccLoad{ from{width:0} to{width:100%} }
-      .hairline{ border-color:var(--line) !important; }
-
-      /* ---- eyebrow label: quiet section marker ---- */
-      .cc-eyebrow{ display:inline-flex; align-items:center; gap:7px; font-family:'JetBrains Mono',monospace; font-size:10.5px;
-        font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--slate);
-        padding:0; }
-      .cc-eyebrow::before{ content:""; width:14px; height:2px; background:var(--marigold); flex:none; }
-
-      /* ---- card: flat hairline border, soft elevation, no rotation/sticker motifs ---- */
-      .cc-card{ background:var(--surface); border:1px solid var(--line); border-radius:12px;
-        box-shadow:0 1px 2px rgba(15,23,42,.04); transition:box-shadow .18s ease, border-color .18s ease, transform .18s ease; }
-      .cc-card.pin{ border-left:3px solid var(--stripe,var(--marigold)); }
-      .cc-card.tilt-l, .cc-card.tilt-r{ transform:none; }
-      .cc-card.tilt-l:hover, .cc-card.tilt-r:hover{ box-shadow:0 10px 24px rgba(15,23,42,.09); border-color:#D8DEE8; transform:translateY(-2px); }
-      .cc-card-hover:hover{ box-shadow:0 10px 24px rgba(15,23,42,.09); border-color:#D8DEE8; transform:translateY(-2px); }
-      .cc-notice::after{ content:none; }
-
-      .cc-avatar{ border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; color:#fff; flex:none;
-        font-family:'Manrope',sans-serif; }
-
-      /* ---- id chip (sidebar identity card) ---- */
-      .cc-id-chip{ display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--line);
-        border-radius:10px; padding:9px 12px 9px 10px; position:relative; overflow:hidden; }
-      .cc-id-chip::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--stripe,var(--marigold)); }
-      .role-student{ --stripe:#2563EB; } .role-faculty{ --stripe:#0D9488; }
-      .role-club{ --stripe:#7C3AED; } .role-placement{ --stripe:#B45309; } .role-admin{ --stripe:#0F172A; }
-
-      .cc-chip{ display:inline-flex; align-items:center; gap:4px; font-size:11px; font-family:'Inter',sans-serif; font-weight:600;
-        padding:3px 9px; border-radius:6px; border:1px solid var(--line); background:var(--chalk-2); color:var(--slate); white-space:nowrap; }
-
-      /* ---- role badge: flat solid label, no rotation ---- */
-      .cc-stamp{ display:inline-flex; align-items:center; gap:5px; font-family:'Inter',sans-serif; font-size:10.5px;
-        font-weight:700; text-transform:uppercase; letter-spacing:.03em; padding:3px 9px;
-        border-radius:6px; color:#fff; background:linear-gradient(135deg, var(--stamp-color,var(--marigold-d)), color-mix(in srgb, var(--stamp-color,var(--marigold-d)) 70%, black));
-        box-shadow:0 2px 6px color-mix(in srgb, var(--stamp-color,var(--marigold-d)) 35%, transparent); }
-
-      .cc-tab{ padding:7px 14px; border-radius:8px; font-size:12.5px; font-weight:600; cursor:pointer;
-        border:1px solid var(--line); color:var(--ink); background:var(--surface); white-space:nowrap; transition:.12s; }
-      .cc-tab.active{ background:var(--ink-solid); color:#fff; border-color:var(--ink-solid); }
-      .cc-navlink{ display:flex; align-items:center; gap:11px; padding:9px 12px; border-radius:8px; color:var(--slate);
-        font-size:13.5px; font-weight:500; cursor:pointer; transition:.14s; border:1px solid transparent; position:relative; }
-      .cc-navlink:hover{ background:var(--chalk-2); color:var(--ink); }
-      .cc-like-btn{ transition: border-color .18s ease, box-shadow .18s ease; }
-      .cc-like-btn:hover{ 
-      border-color: var(--marigold) !important; 
-      box-shadow: 0 0 8px rgba(37,99,235,.5), 0 0 16px rgba(37,99,235,.25); 
-}
-      .cc-navlink:hover svg{ 
-        color:var(--marigold-d); 
-        filter: drop-shadow(0 0 6px rgba(37,99,235,.85)) drop-shadow(0 0 12px rgba(37,99,235,.45)); 
-        transition: filter .2s ease, color .2s ease;
-}
-      .cc-navlink.active{ background:linear-gradient(90deg, color-mix(in srgb, var(--marigold) 12%, var(--surface)), var(--surface)); color:var(--ink-solid); font-weight:700; }
-      .cc-navlink.active::before{ content:""; position:absolute; left:-14px; top:8px; bottom:8px; width:3px; background:var(--marigold); border-radius:0 3px 3px 0; }
-      .cc-navlink.active svg{ color:var(--marigold-d); }
-
-      .btn-cc-primary{ background:linear-gradient(135deg,#0F172A,#1E293B); color:#fff; font-weight:600; border-radius:8px; border:1px solid var(--ink-solid);
-        padding:9px 18px; font-size:13px; transition:.16s; }
-      .btn-cc-primary:hover{ background:linear-gradient(135deg,#1E293B,#0F172A); transform:translateY(-1px); box-shadow:0 6px 16px rgba(15,23,42,.25); }
-      .btn-cc-primary:disabled{ opacity:.45; cursor:not-allowed; transform:none; box-shadow:none; }
-      .btn-cc-accent{ background:linear-gradient(135deg, var(--marigold), var(--marigold-d)); color:#fff; font-weight:600; border-radius:8px; border:1px solid var(--marigold-d);
-        padding:9px 18px; font-size:13px; transition:.16s; }
-      .btn-cc-accent:hover{ background:linear-gradient(135deg, var(--marigold-d), var(--marigold)); transform:translateY(-1px); box-shadow:0 6px 16px rgba(37,99,235,.32); }
-      .btn-cc-accent:disabled{ opacity:.45; cursor:not-allowed; transform:none; box-shadow:none; }
-      .btn-cc-ghost{ background:var(--surface); color:var(--ink); font-weight:600; border-radius:8px; border:1px solid var(--line);
-        padding:9px 18px; font-size:13px; transition:.16s; }
-      .btn-cc-ghost:hover{ background:var(--chalk-2); border-color:#CBD3DF; transform:translateY(-1px); }
-      .btn-cc-danger{ background:var(--surface); color:#DC2626; font-weight:600; border-radius:8px; border:1px solid rgba(220,38,38,.24);
-        padding:9px 18px; font-size:13px; transition: background .15s ease, color .15s ease, transform .15s ease; }
-      .btn-cc-danger:hover{ background:rgba(220,38,38,.08); color:#DC2626; border-color:rgba(220,38,38,.48); transform:translateY(-1px); }
-      .btn-cc-danger:active{ background:rgba(220,38,38,.12); color:#DC2626; border-color:rgba(220,38,38,.64); transform:scale(0.98); }
-      .btn-logout{ background:rgba(220,38,38,.08); color:#DC2626; font-weight:700; border-radius:999px; border:1px solid rgba(220,38,38,.24);
-        padding:10px 18px; font-size:13px; transition:.16s; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
-      .btn-logout:hover{ background:rgba(220,38,38,.14); border-color:rgba(220,38,38,.48); transform:translateY(-1px); }
-      .btn-logout:active{ background:rgba(220,38,38,.18); transform:scale(0.98); }
-      .cc-input{
-    width:100%;
-    border:1px solid var(--line);
-    border-radius:8px;
-    padding:9px 12px;
-    font-size:13.5px;
-    background:var(--surface);
-    color:var(--ink);
-    caret-color:var(--marigold);
-}
-    .cc-input::placeholder{
-    color:#97A1AF;
-} 
-      .cc-input:focus{ outline:none; border-color:var(--marigold); box-shadow:0 0 0 3px rgba(37,99,235,.14); }
-      .cc-label{ font-size:11px; font-weight:700; color:var(--slate); text-transform:uppercase; letter-spacing:.06em; font-family:'Inter',sans-serif; }
-      .cc-progress{ height:7px; border-radius:99px; background:var(--chalk-2); overflow:hidden; border:1px solid var(--line); }
-      .cc-progress > span{ display:block; height:100%; background:linear-gradient(90deg, var(--marigold), var(--marigold-d)); border-radius:99px; transition:width .4s ease; }
-      .cc-empty{ background:var(--chalk-2); border:1px dashed #C7CEDA; border-radius:12px; padding:2.25rem; text-align:center; color:var(--slate); font-size:13.5px; font-weight:500; }
-      .cc-grid-2{ display:grid; grid-template-columns:1fr; gap:14px; }
-      .cc-grid-3{ display:grid; grid-template-columns:1fr; gap:14px; }
-      .cc-grid-4{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
-      @media(min-width:640px){ .cc-grid-2{grid-template-columns:repeat(2,1fr)} .cc-grid-3{grid-template-columns:repeat(2,1fr)} }
-      @media(min-width:860px){ .cc-grid-3{grid-template-columns:repeat(3,1fr)} .cc-grid-4{grid-template-columns:repeat(4,1fr)} }
-      @media(min-width:1080px){ .cc-grid-2{grid-template-columns:repeat(3,1fr)} }
-      .cc-feed{ max-width:760px; margin:0 auto; }
-      .cc-panel{ max-width:960px; margin:0 auto; }
-      .cc-two-col{ display:grid; grid-template-columns:1fr 280px; gap:24px; align-items:start; }
-      @media(max-width:920px){ .cc-two-col{ grid-template-columns:1fr; } .cc-rail{ display:none; } }
-      .cc-rail{ display:flex; flex-direction:column; gap:14px; position:sticky; top:76px; }
-      .cc-rail-card{ padding:16px; }
-      .cc-rail-title{ font-family:'Inter',sans-serif; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--slate); margin-bottom:10px; }
-      .cc-rail-row{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid var(--line); font-size:12.5px; }
-      .cc-rail-row:last-of-type{ border-bottom:none; }
-      .cc-toast{ background:var(--ink-solid); color:#fff; font-size:13px; font-weight:500; padding:10px 18px; border-radius:8px; box-shadow:0 8px 24px rgba(15,23,42,.35); }
-      .cc-bottomnav{ position:sticky; bottom:0; left:0; right:0; background:var(--surface); border-top:1px solid var(--line); display:flex; z-index:40; }
-      .cc-bottomtab{ display:flex; flex-direction:column; align-items:center; gap:2px; font-size:9.5px; color:var(--slate); padding:8px 0; flex:1; background:none; border:0; font-weight:600; }
-      .cc-bottomtab.active{ color:var(--marigold-d); }
-
-      /* ---- stat card: colored top rule reads as a category marker ---- */
-      .cc-stat{ position:relative; overflow:hidden; }
-      .cc-stat::before{ content:""; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg, var(--stat-color,var(--ink)), color-mix(in srgb, var(--stat-color,var(--ink)) 55%, transparent)); }
-      .cc-stat-icon{ width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; flex:none; }
-    `}</style>
-  );
 }
 
 /* ------------------------------- seed data ------------------------------ */
 
 const SEED_POSTS = [
-  { id: uid(), authorEmail: "anita.rao@tcsc.edu.in", authorName: "Dr. Anita Rao", role: "faculty", dept: "IT Dept", time: "2h ago", text: "Reminder: Database Systems internal exam moved to Friday, 10:00 AM, Lab 3. Syllabus: Units 1–4 only.", tag: "Announcement", likedBy: [], comments: [{ a: "Sanya Mehta", t: "Noted, thank you ma'am!" }], savedBy: [] },
-  { id: uid(), authorEmail: "manav.c@tcsc.edu.in", authorName: "Manav Chaurasia", role: "student", dept: "TY IT", time: "4h ago", text: "Shipped the auth module for our final year project — JWT + refresh tokens + role guards working end to end.", tag: "Project Update", likedBy: ["parth.gupta@tcsc.edu.in"], comments: [], savedBy: [] },
-  { id: uid(), authorEmail: "robotics@tcsc.edu.in", authorName: "Robotics Club", role: "club", dept: "Tech Council", time: "6h ago", text: "RoboWars 2026 registrations are open. Teams of up to 4, ₹200/team. Last date: 20 July.", tag: "Event", likedBy: [], comments: [], savedBy: [] },
-  { id: uid(), authorEmail: "placement@tcsc.edu.in", authorName: "Placement Cell", role: "placement", dept: "T&P Office", time: "1d ago", text: "Infosys Springboard drive — 45 openings for Systems Engineer roles. Eligibility: 60%+ throughout, no active backlogs.", tag: "Placement", likedBy: [], comments: [], savedBy: [] },
+  {
+    id: uid(),
+    authorEmail: "anita.rao@tcsc.edu.in",
+    authorName: "Dr. Anita Rao",
+    role: "faculty",
+    dept: "Dept. of Information Technology",
+    time: "1h ago",
+    refCode: "TCSC/IT/2026/089",
+    priority: "HIGH PRIORITY",
+    text: "Official Academic Circular: Database Systems internal laboratory practical evaluation has been scheduled for Friday, 10:00 AM in Lab 3. Practical syllabus covers Units 1–4 (Normalization, ACID Transactions & Query Profiling). Please ensure your laboratory journals are signed by your lab batch mentor.",
+    tag: "Announcement",
+    likedBy: ["manav.c@tcsc.edu.in", "parth.gupta@tcsc.edu.in"],
+    comments: [
+      { a: "Sanya Mehta", t: "Noted ma'am! Are external monitors allowed for query profiling?" },
+      { a: "Dr. Anita Rao", t: "Standard lab equipment only, Sanya." }
+    ],
+    savedBy: []
+  },
+  {
+    id: uid(),
+    authorEmail: "placement@tcsc.edu.in",
+    authorName: "Placement & Training Cell",
+    role: "placement",
+    dept: "T&P Directorate",
+    time: "3h ago",
+    company: "Infosys Springboard",
+    ctc: "₹4.5 LPA",
+    driveRole: "Systems Engineer (Full Stack)",
+    text: "Infosys Springboard Campus Drive 2026 is officially open for TY B.Sc. IT & CS students. 45 Systems Engineer openings. Pre-placement briefing in Seminar Hall 2 tomorrow at 11:30 AM.",
+    tag: "Placement",
+    likedBy: ["parth.gupta@tcsc.edu.in", "melbourne.dc@tcsc.edu.in"],
+    comments: [
+      { a: "Parth Gupta", t: "Applied through the portal! Thank you for the quick briefing." }
+    ],
+    savedBy: ["parth.gupta@tcsc.edu.in"]
+  },
+  {
+    id: uid(),
+    authorEmail: "manav.c@tcsc.edu.in",
+    authorName: "Manav Chaurasia",
+    role: "student",
+    dept: "TY IT — Batch 2026",
+    time: "5h ago",
+    commitRef: "commit #8a1f4c · main branch",
+    stack: ["JWT", "Spring Boot", "MySQL", "Docker"],
+    text: "Shipped the complete auth & RBAC microservice for our capstone project! Implemented rotating refresh tokens, rate limiting via Redis, and institutional domain validation tested end-to-end.",
+    tag: "Project Update",
+    likedBy: ["parth.gupta@tcsc.edu.in", "anita.rao@tcsc.edu.in"],
+    comments: [
+      { a: "Melbourne D'costa", t: "Clean implementation! Will hook up the React Native client tonight." }
+    ],
+    savedBy: []
+  },
+  {
+    id: uid(),
+    authorEmail: "robotics@tcsc.edu.in",
+    authorName: "TCSC Robotics Club",
+    role: "club",
+    dept: "Technical Council",
+    time: "7h ago",
+    eventDate: "20 JUL 2026",
+    venue: "Main Auditorium",
+    text: "RoboWars 2026 official registrations are officially live! National autonomous combat tournament. Teams of up to 4. ₹200 team fee with ₹50,000 prize pool. Early bird slots close on 20 July.",
+    tag: "Event",
+    likedBy: ["ayaan.sheikh@tcsc.edu.in"],
+    comments: [],
+    savedBy: []
+  },
 ];
 
 const SEED_EVENTS = [
-  { id: uid(), title: "RoboWars 2026", host: "Robotics Club", date: "20 Jul 2026", time: "10:00 AM", venue: "Main Auditorium", cap: 120, registered: 87, fee: "₹200/team", desc: "Flagship robo-combat tournament. Teams of up to 4.", tags: ["Technical", "Team Event"] },
-  { id: uid(), title: "Placement Orientation — Batch 2027", host: "Placement Cell", date: "22 Jul 2026", time: "11:30 AM", venue: "Seminar Hall 2", cap: 300, registered: 212, fee: "Free", desc: "Mandatory orientation covering resume building and drive eligibility.", tags: ["Placement", "Mandatory"] },
-  { id: uid(), title: "UI/UX Design Sprint", host: "Dept. of IT", date: "25 Jul 2026", time: "9:30 AM", venue: "Design Lab, 4th Floor", cap: 40, registered: 36, fee: "₹100", desc: "A one-day intensive on Figma prototyping and usability testing.", tags: ["Workshop"] },
-  { id: uid(), title: "Alumni Connect: Careers in Cloud", host: "Alumni Cell", date: "29 Jul 2026", time: "4:00 PM", venue: "Online — Google Meet", cap: 500, registered: 145, fee: "Free", desc: "Alumni at AWS, GCP and Azure share how they broke into cloud roles.", tags: ["Talk", "Online"] },
+  {
+    id: uid(),
+    title: "RoboWars 2026: Combat Arena",
+    host: "TCSC Robotics Club",
+    date: "20 Jul 2026",
+    time: "10:00 AM",
+    venue: "Main Campus Auditorium",
+    cap: 120,
+    registered: 94,
+    fee: "₹200/team",
+    desc: "National combat robot championship with live wireless telemetry, obstacle courses, and heavyweight arena clashes.",
+    tags: ["Technical", "Tournament", "Cash Prize"]
+  },
+  {
+    id: uid(),
+    title: "Corporate Placement Orientation — Batch 2027",
+    host: "Placement & Training Cell",
+    date: "22 Jul 2026",
+    time: "11:30 AM",
+    venue: "Seminar Hall 2",
+    cap: 300,
+    registered: 245,
+    fee: "Free",
+    desc: "Mandatory corporate orientation covering ATS resume optimization, coding round benchmarks, and technical interview etiquette.",
+    tags: ["Placement", "Mandatory", "Career"]
+  },
+  {
+    id: uid(),
+    title: "Design Systems & Figma Sprint",
+    host: "Dept. of Information Technology",
+    date: "25 Jul 2026",
+    time: "09:30 AM",
+    venue: "Design Lab, 4th Floor",
+    cap: 40,
+    registered: 38,
+    fee: "₹100",
+    desc: "Hands-on UI/UX intensive on tokenized design systems, auto-layout mastery, micro-animations, and handoff workflows.",
+    tags: ["Workshop", "UI/UX", "Hands-on"]
+  },
+  {
+    id: uid(),
+    title: "Alumni Spotlight: Cloud Architecture at Scale",
+    host: "Alumni Relations Cell",
+    date: "29 Jul 2026",
+    time: "04:00 PM",
+    venue: "Live on Google Meet",
+    cap: 500,
+    registered: 182,
+    fee: "Free",
+    desc: "Distinguished TCSC alumni now at AWS, Google Cloud, and Microsoft share system design insights and early-career roadmaps.",
+    tags: ["Alumni", "Cloud", "Online"]
+  },
 ];
 
 const SEED_JOBS = [
-  { id: uid(), company: "Infosys Springboard", role: "Systems Engineer", ctc: "₹4.5 LPA", type: "Full-time", deadline: "18 Jul 2026", applicants: 212 },
-  { id: uid(), company: "Zeta Cloud Labs", role: "Backend Intern → FTE", ctc: "₹22k/mo + ₹6 LPA", type: "Internship+PPO", deadline: "21 Jul 2026", applicants: 64 },
-  { id: uid(), company: "NovaBank Fintech", role: "Java Developer", ctc: "₹6.2 LPA", type: "Full-time", deadline: "25 Jul 2026", applicants: 98 },
-  { id: uid(), company: "PixelForge Studios", role: "Frontend Developer", ctc: "₹5 LPA", type: "Full-time", deadline: "12 Jul 2026", applicants: 41 },
+  {
+    id: uid(),
+    company: "Infosys Springboard",
+    role: "Systems Engineer (Full Stack)",
+    ctc: "₹4.5 LPA",
+    type: "Full-time",
+    deadline: "18 Jul 2026",
+    applicants: 218,
+    location: "Pune / Mumbai",
+    criteria: "60%+ throughout, zero active backlogs"
+  },
+  {
+    id: uid(),
+    company: "Zeta Cloud Labs",
+    role: "Backend Engineer Intern → FTE",
+    ctc: "₹25k/mo + ₹6.8 LPA",
+    type: "Internship+PPO",
+    deadline: "21 Jul 2026",
+    applicants: 72,
+    location: "Bandra Kurla Complex",
+    criteria: "Strong Java/Go fundamentals, REST & Docker knowledge"
+  },
+  {
+    id: uid(),
+    company: "NovaBank Fintech",
+    role: "Associate Software Engineer",
+    ctc: "₹7.2 LPA",
+    type: "Full-time",
+    deadline: "25 Jul 2026",
+    applicants: 114,
+    location: "Goregaon East",
+    criteria: "B.Sc. IT/CS 2026 Batch, minimum 7.5 CGPA"
+  },
+  {
+    id: uid(),
+    company: "PixelForge Studios",
+    role: "Frontend Engineer (React/TypeScript)",
+    ctc: "₹5.5 LPA",
+    type: "Full-time",
+    deadline: "30 Jul 2026",
+    applicants: 53,
+    location: "Remote / Hybrid",
+    criteria: "Proficiency in modern React, Tailwind, and Web APIs"
+  },
 ];
 
 const SEED_PROJECTS = [
-  { id: uid(), title: "Campus Carpool Matcher", owner: "Rohan Iyer", need: ["React", "Node.js", "Maps API"], members: 2, seats: 4, desc: "Matches students commuting from similar routes for shared rides.", joinedBy: [] },
-  { id: uid(), title: "AI Notes Summarizer", owner: "Sanya Mehta", need: ["Python", "NLP", "Flask"], members: 3, seats: 4, desc: "Summarizes lecture PDFs into structured revision notes.", joinedBy: [] },
-  { id: uid(), title: "CampusConnect Mobile", owner: "Melbourne D'costa", need: ["React Native", "REST APIs"], members: 1, seats: 3, desc: "A companion mobile client focused on notifications and QR attendance.", joinedBy: [] },
-  { id: uid(), title: "Smart Attendance Portal", owner: "Manav Chaurasia", need: ["Express", "JWT", "MongoDB"], members: 3, seats: 5, desc: "Attendance system with QR login and role-based dashboards.", joinedBy: [] },
-  { id: uid(), title: "Docker Deployment Helper", owner: "Parth Gupta", need: ["Docker", "CI/CD", "Kubernetes"], members: 2, seats: 4, desc: "A toolkit for containerizing apps and automating pipeline deployment.", joinedBy: [] },
-  { id: uid(), title: "Campus Ops Dashboard", owner: "Ayaan Sheikh", need: ["AWS", "Terraform", "Node.js"], members: 2, seats: 4, desc: "Infrastructure dashboard for clubs and placement teams to manage events.", joinedBy: [] },
+  {
+    id: uid(),
+    title: "Campus Carpool & Green Commute Matcher",
+    owner: "Rohan Iyer",
+    need: ["React", "Node.js", "Leaflet Maps", "Redis"],
+    members: 2,
+    seats: 4,
+    desc: "Intelligent peer-to-peer ride matching connecting students commuting from Borivali, Kandivali, and Malad stations.",
+    joinedBy: []
+  },
+  {
+    id: uid(),
+    title: "Smart Attendance Portal with QR Encryption",
+    owner: "Manav Chaurasia",
+    need: ["Express", "JWT", "MongoDB", "TailwindCSS"],
+    members: 3,
+    seats: 5,
+    desc: "Time-synchronized rotative QR attendance mechanism with teacher approval dashboards and batch analytics.",
+    joinedBy: []
+  },
+  {
+    id: uid(),
+    title: "AI Academic Notes Summarizer",
+    owner: "Sanya Mehta",
+    need: ["Python", "FastAPI", "NLP", "Vector DB"],
+    members: 2,
+    seats: 3,
+    desc: "Extracts key takeaways, definitions, and mock quizzes directly from professor lecture slides and reference books.",
+    joinedBy: []
+  },
+  {
+    id: uid(),
+    title: "CampusConnect Companion App",
+    owner: "Melbourne D'costa",
+    need: ["React Native", "Expo", "WebSocket", "Figma"],
+    members: 1,
+    seats: 3,
+    desc: "Lightweight mobile companion client for push notifications, digital ID pass, and lost item broadcasts.",
+    joinedBy: []
+  },
 ];
 
 const SEED_SKILL_STUDENTS = [
-  { name: "Manav Chaurasia", roll: "261738", dept: "TY IT", email: "manav.c@tcsc.edu.in", skills: ["Spring Boot", "Java", "MySQL"], projects: 5, verified: true, bio: "Backend lead building secure campus services and automation tools." },
-  { name: "Parth Gupta", roll: "261777", dept: "TY IT", email: "parth.gupta@tcsc.edu.in", skills: ["React", "Java", "Docker"], projects: 4, verified: true, bio: "Full-stack developer focused on Java systems and cloud deployments." },
-  { name: "Melbourne D'costa", roll: "261782", dept: "TY IT", email: "melbourne.dc@tcsc.edu.in", skills: ["React Native", "UI Design", "Figma"], projects: 6, verified: true, bio: "Mobile product designer and React Native specialist." },
-  { name: "Sanya Mehta", roll: "261701", dept: "TY IT", email: "sanya.mehta@tcsc.edu.in", skills: ["Python", "NLP", "Data Analysis"], projects: 3, verified: false, bio: "Data science student building NLP tools for note summarization." },
-  { name: "Ayaan Sheikh", roll: "261715", dept: "TY IT", email: "ayaan.sheikh@tcsc.edu.in", skills: ["AWS", "DevOps", "Docker"], projects: 2, verified: true, bio: "DevOps enthusiast working on campus automation and CI/CD workflows." },
+  {
+    name: "Manav Chaurasia",
+    roll: "261738",
+    dept: "TY B.Sc. IT",
+    email: "manav.c@tcsc.edu.in",
+    skills: ["Spring Boot", "Java", "MySQL", "REST APIs", "Docker"],
+    projects: 5,
+    verified: true,
+    bio: "Backend lead building high-availability campus microservices, automated pipelines, and cloud APIs.",
+  },
+  {
+    name: "Parth Gupta",
+    roll: "261777",
+    dept: "TY B.Sc. IT",
+    email: "parth.gupta@tcsc.edu.in",
+    skills: ["React", "Java", "Spring Boot", "MySQL", "TailwindCSS"],
+    projects: 4,
+    verified: true,
+    bio: "Full-stack engineer passionate about clean UI systems, robust enterprise backends, and cloud orchestration.",
+  },
+  {
+    name: "Melbourne D'costa",
+    roll: "261782",
+    dept: "TY B.Sc. IT",
+    email: "melbourne.dc@tcsc.edu.in",
+    skills: ["React Native", "Figma", "UI Design", "TypeScript"],
+    projects: 6,
+    verified: true,
+    bio: "Product designer and mobile engineer focused on accessible micro-interactions and sleek cross-platform UX.",
+  },
+  {
+    name: "Sanya Mehta",
+    roll: "261701",
+    dept: "TY B.Sc. IT",
+    email: "sanya.mehta@tcsc.edu.in",
+    skills: ["Python", "NLP", "Pandas", "Scikit-Learn", "Flask"],
+    projects: 3,
+    verified: true,
+    bio: "Data science and AI researcher building automated synthesis tools for academic literature and curricula.",
+  },
+  {
+    name: "Ayaan Sheikh",
+    roll: "261715",
+    dept: "TY B.Sc. IT",
+    email: "ayaan.sheikh@tcsc.edu.in",
+    skills: ["AWS", "DevOps", "Docker", "Kubernetes", "Linux"],
+    projects: 3,
+    verified: true,
+    bio: "Cloud infrastructure enthusiast configuring automated CI/CD pipelines and campus server telemetry.",
+  },
 ];
 
 const SEED_MARKET = [
-  { id: uid(), title: "Data Structures (Reference Textbook)", price: "₹250", seller: "Ayaan Sheikh", cond: "Good", cat: "Books" },
-  { id: uid(), title: "Drafter Kit — barely used", price: "₹150", seller: "Sanya Mehta", cond: "Like new", cat: "Stationery" },
-  { id: uid(), title: "Casio fx-991ES Calculator", price: "₹400", seller: "Rohan Iyer", cond: "Fair", cat: "Electronics" },
+  {
+    id: uid(),
+    title: "Data Structures & Algorithms in Java (4th Edition)",
+    price: "₹280",
+    seller: "Ayaan Sheikh",
+    cond: "Like New",
+    cat: "Books",
+    badge: "Semester III Core",
+    desc: "Unmarked pages with all chapter practice exercises and lab references intact."
+  },
+  {
+    id: uid(),
+    title: "Engineering Drafter Kit + Precision Geometry Set",
+    price: "₹180",
+    seller: "Sanya Mehta",
+    cond: "Good",
+    cat: "Stationery",
+    badge: "Lab Verified",
+    desc: "Heavy-duty steel clamp mini drafter with protective carrying sleeve and scale."
+  },
+  {
+    id: uid(),
+    title: "Casio fx-991CW Advanced Matrix Calculator",
+    price: "₹650",
+    seller: "Rohan Iyer",
+    cond: "Like New",
+    cat: "Electronics",
+    badge: "Exam Approved",
+    desc: "Fully allowed for university exams. Features matrix, calculus, and equation solvers."
+  },
+  {
+    id: uid(),
+    title: "Operating Systems Principles (Silberschatz)",
+    price: "₹320",
+    seller: "Parth Gupta",
+    cond: "Good",
+    cat: "Books",
+    badge: "Semester V Core",
+    desc: "Standard university textbook for IT & CS. Highlighted memory management chapters."
+  },
 ];
 
 const SEED_LOSTFOUND = [
-  { id: uid(), type: "Lost", item: "Black Casio Calculator", where: "Lab 3", when: "11 Jul", by: "Rohan Iyer", status: "Open" },
-  { id: uid(), type: "Found", item: "Blue Wired Earphones", where: "Canteen", when: "10 Jul", by: "Security Desk", status: "Open" },
+  {
+    id: uid(),
+    code: "INC-26-081",
+    type: "Lost",
+    item: "Casio fx-991EX Calculator in Blue Sleeve",
+    where: "Lab 3 (3rd Floor, IT Wing)",
+    when: "Yesterday, 3:30 PM",
+    by: "Rohan Iyer",
+    status: "Open",
+    desc: "Has initials 'R.I.' written in silver permanent marker on the rear battery compartment."
+  },
+  {
+    id: uid(),
+    code: "INC-26-084",
+    type: "Found",
+    item: "Boat Airdopes Wireless Earbuds (Black Case)",
+    where: "Central Canteen, Table 12",
+    when: "Today, 11:15 AM",
+    by: "Main Security Desk",
+    status: "Open",
+    desc: "Deposited at Gate 1 Security. Owner can verify device pairing name to claim."
+  },
+  {
+    id: uid(),
+    code: "INC-26-079",
+    type: "Found",
+    item: "Titan Neo Silver Analog Wristwatch",
+    where: "Library 2nd Floor Reading Room",
+    when: "10 Jul",
+    by: "Librarian Counter",
+    status: "Resolved",
+    desc: "Verified by ID card and returned to student on 12 Jul."
+  },
 ];
 
 const SEED_CLUBS = [
-  { name: "Robotics Club", members: 64, events: 12, coordinator: "Manav Chaurasia" },
-  { name: "Tech Council", members: 210, events: 18, coordinator: "Melbourne D'costa" },
-  { name: "Literary Society", members: 88, events: 9, coordinator: "Sanya Mehta" },
-  { name: "Sports Committee", members: 150, events: 22, coordinator: "Ayaan Sheikh" },
+  { name: "TCSC Robotics Club", members: 78, events: 14, coordinator: "Manav Chaurasia", badge: "Technical" },
+  { name: "Technical Council", members: 240, events: 22, coordinator: "Melbourne D'costa", badge: "Governing" },
+  { name: "Literary & Debating Society", members: 92, events: 11, coordinator: "Sanya Mehta", badge: "Cultural" },
+  { name: "Sports & Athletics Committee", members: 165, events: 26, coordinator: "Ayaan Sheikh", badge: "Sports" },
 ];
 
 function seedData() {
@@ -296,108 +465,190 @@ function seedData() {
     market: SEED_MARKET,
     lostFound: SEED_LOSTFOUND,
     threads: [
-      { id: uid(), name: "Manav Chaurasia", messages: [{ from: "them", text: "Pushed the migration scripts, check GitHub" }] },
-      { id: uid(), name: "Dr. Anita Rao", messages: [{ from: "them", text: "Please submit the revised synopsis by Monday." }] },
-      { id: uid(), name: "Placement Cell", messages: [{ from: "them", text: "Your application has moved to Round 2." }] },
+      {
+        id: uid(),
+        name: "Manav Chaurasia",
+        role: "TY IT Lead",
+        messages: [
+          { from: "them", text: "Hey Parth, pushed the JWT verification middleware to main. Can you test the login route?" },
+          { from: "me", text: "Testing it now. Will run the integration tests across desktop and mobile." },
+          { from: "them", text: "Awesome! Let me know if the token expiry payload matches." }
+        ]
+      },
+      {
+        id: uid(),
+        name: "Dr. Anita Rao",
+        role: "Faculty Advisor",
+        messages: [
+          { from: "them", text: "Parth, please bring the signed capstone synopsis hardcopy during office hours tomorrow." },
+          { from: "me", text: "Good evening ma'am. Yes, our team has printed and bound all 3 copies." }
+        ]
+      },
+      {
+        id: uid(),
+        name: "Placement Directorate",
+        role: "T&P Desk",
+        messages: [
+          { from: "them", text: "Your profile has been shortlisted for the Infosys technical assessment round." }
+        ]
+      },
     ],
     notifications: [
-      { id: uid(), text: "Dr. Anita Rao posted a new announcement in Database Systems.", time: "10m ago", unread: true },
-      { id: uid(), text: "Your Skill Discovery profile was viewed by Placement Cell.", time: "3h ago", unread: true },
-      { id: uid(), text: "RoboWars 2026 registration closes in 8 days.", time: "5h ago", unread: true },
-      { id: uid(), text: "New marketplace listing: Graphic Tablet posted by Rohan.", time: "40m ago", unread: true },
-      { id: uid(), text: "A student viewed your profile on Explore People.", time: "1h ago", unread: true },
-      { id: uid(), text: "Found item reported in Canteen — check Lost & Found.", time: "12m ago", unread: true },
-      { id: uid(), text: "New message from Placement Cell about your application.", time: "2m ago", unread: true },
+      { id: uid(), text: "Dr. Anita Rao published an announcement in Database Systems Lab.", time: "15m ago", unread: true, category: "academic" },
+      { id: uid(), text: "Your Skill Discovery portfolio was reviewed by Placement Cell.", time: "2h ago", unread: true, category: "placement" },
+      { id: uid(), text: "RoboWars 2026 early bird registrations close in 4 days.", time: "4h ago", unread: true, category: "event" },
+      { id: uid(), text: "New marketplace listing: Silberschatz OS book posted in Books.", time: "50m ago", unread: true, category: "market" },
+      { id: uid(), text: "Found item reported at Main Gate Security — check Lost & Found.", time: "1h ago", unread: false, category: "lostfound" },
+      { id: uid(), text: "Infosys Springboard drive applications close on Friday.", time: "6h ago", unread: false, category: "placement" },
     ],
     settings: {
-      notifEvents: true, notifPlacement: true, notifFaculty: true, notifDM: true, notifMarket: true,
-      privPortfolio: true, privEmail: false, privClubDM: true,
+      notifEvents: true,
+      notifPlacement: true,
+      notifFaculty: true,
+      notifDM: true,
+      notifMarket: true,
+      privPortfolio: true,
+      privEmail: true,
+      privClubDM: true,
     },
   };
 }
 
-/* --------------------------- storage persistence ------------------------- */
-
+/* --------------------------------- storage ------------------------------- */
 async function storageGet(key, fallback) {
   try {
-    const r = await window.storage.get(key, false);
-    return r ? JSON.parse(r.value) : fallback;
+    const val = localStorage.getItem(key);
+    return val ? JSON.parse(val) : fallback;
   } catch {
     return fallback;
   }
 }
 async function storageSet(key, value) {
   try {
-    await window.storage.set(key, JSON.stringify(value), false);
-  } catch {
-    /* best effort */
-  }
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {}
 }
 
 /* --------------------------------- toasts -------------------------------- */
-
 function useToasts() {
   const [toasts, setToasts] = useState([]);
   function push(msg) {
     const id = uid();
     setToasts((t) => [...t, { id, msg }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 2400);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3000);
   }
   return { toasts, push };
 }
+
 function ToastWrap({ toasts }) {
   return (
-    <div style={{ position: "fixed", bottom: 18, left: "50%", transform: "translateX(-50%)", zIndex: 999, display: "flex", flexDirection: "column", gap: 8, alignItems: "center" }}>
-      {toasts.map((t) => <div key={t.id} className="cc-toast cc-rise">{t.msg}</div>)}
+    <div className="fixed bottom-6 right-6 z-[999] flex flex-col gap-2.5 items-end pointer-events-none max-w-sm w-full">
+      {toasts.map((t) => (
+        <div key={t.id} className="cc-toast pointer-events-auto">
+          <div className="w-2 h-2 rounded-full bg-primary flex-none animate-ping" />
+          <span className="flex-1 text-[13px] font-medium leading-snug">{t.msg}</span>
+        </div>
+      ))}
     </div>
   );
 }
 
-/* ------------------------------ small shared bits ------------------------ */
+/* ------------------------------ shared visual atoms ----------------------------- */
 
-function Avatar({ name, size = 38 }) {
+function CampusConnectLogo({ size = 28, showText = true, className = "" }) {
   return (
-    <div className="cc-avatar" style={{ width: size, height: size, fontSize: size * 0.34, background: avatarColor(name) }}>
-      {initials(name)}
+    <div className={cn("flex items-center gap-2 select-none", className)}>
+      <div
+        className="rounded-lg bg-primary text-primary-foreground flex items-center justify-center flex-none font-bold shadow-xs"
+        style={{ width: size, height: size }}
+      >
+        <svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none">
+          <path d="M12 3L2 8L12 13L22 8L12 3Z" fill="currentColor" />
+          <path d="M5 11.5V16.5C5 19 8.1 21 12 21C15.9 21 19 19 19 16.5V11.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <path d="M22 9V16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      </div>
+      {showText && (
+        <span className="font-semibold text-sm tracking-tight text-foreground leading-none">
+          Campus<span className="text-primary font-bold">Connect</span>
+        </span>
+      )}
     </div>
   );
 }
+
+const CollegeLogoMark = CampusConnectLogo;
+
+function CcAvatar({ name, size = 32, role }) {
+  return (
+    <Avatar
+      className="flex-none rounded-full"
+      style={{
+        width: size,
+        height: size,
+      }}
+    >
+      <AvatarFallback
+        style={{
+          background: avatarColor(name),
+          color: "#ffffff",
+          fontWeight: 600,
+          fontSize: Math.max(10, Math.round(size * 0.38)),
+        }}
+      >
+        {initials(name)}
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
 function RoleBadge({ role }) {
   const m = ROLE_META[role] || ROLE_META.student;
-  return <span className="cc-stamp" style={{ "--stamp-color": m.color }}>{m.label}</span>;
+  const Icon = m.icon;
+  return (
+    <Badge variant={m.badgeVariant} className="text-[10px] font-semibold tracking-wide py-0.5 px-2 gap-1 rounded-md">
+      <Icon size={10} className="flex-none opacity-80" />
+      <span>{m.label}</span>
+    </Badge>
+  );
 }
+
 function SectionHead({ title, sub, action, eyebrow }) {
   return (
-    <div className="d-flex" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 22, gap: 12, flexWrap: "wrap" }}>
+    <div className="flex justify-between items-start mb-6 gap-4 flex-wrap">
       <div>
-        {eyebrow && <div className="cc-eyebrow" style={{ marginBottom: 8 }}>{eyebrow}</div>}
-        <h2 className="font-display" style={{ fontWeight: 800, fontSize: 27, margin: 0, lineHeight: 1.1, color: "var(--ink)" }}>{title}</h2>
-        {sub && <p style={{ color: "var(--slate)", fontSize: 13, margin: "6px 0 0", maxWidth: 520 }}>{sub}</p>}
+        {eyebrow && <div className="cc-eyebrow mb-1.5">{eyebrow}</div>}
+        <h1 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight text-foreground leading-tight">
+          {title}
+        </h1>
+        {sub && <p className="text-muted-foreground text-sm mt-1 max-w-xl leading-relaxed">{sub}</p>}
       </div>
-      {action}
+      {action && <div className="flex-none pt-1">{action}</div>}
     </div>
   );
 }
-function StatCard({ label, value, color, icon: Icon }) {
+
+function Empty({ title = "No records located", children }) {
   return (
-    <div className="cc-card cc-stat" style={{ "--stat-color": color || "var(--ink)", padding: "14px 14px 12px", flex: 1, minWidth: 130 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-        <div className="font-mono" style={{ fontSize: 10.5, color: "var(--slate)", fontWeight: 600, textTransform: "uppercase", letterSpacing: ".06em" }}>{label}</div>
-        {Icon && <div className="cc-stat-icon" style={{ background: `color-mix(in srgb, ${color || "var(--ink)"} 15%, transparent)` }}><Icon size={14} color={color || "var(--ink)"} /></div>}
+    <div className="cc-empty">
+      <div className="w-12 h-12 rounded-2xl bg-muted/60 flex items-center justify-center text-muted-foreground/80 mb-1">
+        <Sparkles size={22} />
       </div>
-      <div className="font-display" style={{ fontSize: 25, fontWeight: 800, color: "var(--ink)", marginTop: 3 }}>{value}</div>
+      <div className="font-display font-bold text-base text-foreground">{title}</div>
+      <div className="text-muted-foreground text-xs max-w-sm">{children}</div>
     </div>
   );
 }
-function Empty({ children }) { return <div className="cc-empty">{children}</div>; }
 
-const TAG_COLORS = { Announcement: "var(--teal)", Event: "var(--violet)", Placement: "var(--coral)", "Project Update": "var(--marigold)", Update: "var(--slate)" };
-function TagChip({ label, color }) {
-  const c = color || TAG_COLORS[label] || "var(--slate)";
-  return <span className="cc-chip" style={{ color: c, borderColor: c, background: `color-mix(in srgb, ${c} 12%, var(--surface))`, fontWeight: 700 }}>{label}</span>;
+function ProgressBar({ value, color }) {
+  return (
+    <div className="cc-progress-bar">
+      <div className="cc-progress-fill" style={{ width: `${Math.min(100, Math.max(0, value))}%`, background: color }} />
+    </div>
+  );
 }
 
-/* ================================ APP ==================================== */
+/* ================================ ROOT APP ================================ */
 
 export default function App() {
   const [booted, setBooted] = useState(false);
@@ -428,37 +679,43 @@ export default function App() {
       setTheme(savedTheme);
 
       let u = savedUsers;
-      const defaultAdmin = { name: "Campus Admin", email: "admin@tcsc.edu.in", password: "admin123", roll: "000000", dept: "Administration", role: "admin", bio: "Admin user with full platform access.", skills: ["Operations", "Governance"] };
-      if (!u) {
-        u = [
-          { name: "Parth Gupta", email: "parth.gupta@tcsc.edu.in", password: "campus123", roll: "261777", dept: "B.Sc. IT — TY", role: "student", bio: "Full-stack builder. Java/Spring Boot + React. Exploring cloud & DevOps.", skills: ["Java", "Spring Boot", "React", "MySQL", "REST APIs", "Docker"] },
-          defaultAdmin,
-        ];
+      const defaultStudent = {
+        name: "Parth Gupta",
+        email: "parth.gupta@tcsc.edu.in",
+        password: "campus123",
+        roll: "261777",
+        dept: "TY B.Sc. IT",
+        role: "student",
+        bio: "Full-stack developer building Java/Spring Boot + React services. Capstone lead for CampusConnect.",
+        skills: ["Java", "Spring Boot", "React", "MySQL", "REST APIs", "Docker"]
+      };
+      const defaultAdmin = {
+        name: "Dr. S. K. Mishra",
+        email: "admin@tcsc.edu.in",
+        password: "admin123",
+        roll: "FAC-019",
+        dept: "Dean Academics & Platform Administration",
+        role: "admin",
+        bio: "System administrator with oversight of student affairs, campus safety and governance.",
+        skills: ["Institutional Governance", "Academic Operations", "Accreditation"]
+      };
+
+      if (!u || !u.length) {
+        u = [defaultStudent, defaultAdmin];
         await storageSet("cc_users", u);
-      } else if (!u.some((x) => x.email.toLowerCase() === defaultAdmin.email.toLowerCase())) {
-        u = [...u, defaultAdmin];
-        await storageSet("cc_users", u);
+      } else {
+        if (!u.some((x) => x.email.toLowerCase() === defaultAdmin.email.toLowerCase())) {
+          u = [...u, defaultAdmin];
+          await storageSet("cc_users", u);
+        }
       }
       setUsers(u);
 
-      // Fetch live data from backend APIs (MongoDB Atlas)
-      let livePosts = [];
-      let liveEvents = [];
-      let liveJobs = [];
-      let liveProjects = [];
-      let liveMarket = [];
-      let liveLostFound = [];
-      let liveNotifs = [];
-
+      // Attempt backend API sync
+      let livePosts = [], liveEvents = [], liveJobs = [], liveProjects = [], liveMarket = [], liveLostFound = [], liveNotifs = [];
       try {
         const [pRes, eRes, jRes, prRes, mRes, lRes, nRes] = await Promise.all([
-          apiGetPosts(),
-          apiGetEvents(),
-          apiGetJobs(),
-          apiGetProjects(),
-          apiGetMarket(),
-          apiGetLostFound(),
-          apiGetNotifications(),
+          apiGetPosts(), apiGetEvents(), apiGetJobs(), apiGetProjects(), apiGetMarket(), apiGetLostFound(), apiGetNotifications(),
         ]);
         if (pRes?.success && pRes.data?.length) livePosts = pRes.data.map((p) => ({ ...p, id: p._id || p.id, authorEmail: p.authorEmail || "", likedBy: (p.likes || []).map((l) => (typeof l === "object" ? l.email || l._id : l)), comments: (p.comments || []).map((c) => ({ a: c.userName, t: c.text })), savedBy: [] }));
         if (eRes?.success && eRes.data?.length) liveEvents = eRes.data.map((e) => ({ ...e, id: e._id || e.id, registered: e.registeredCount || 0 }));
@@ -468,7 +725,7 @@ export default function App() {
         if (lRes?.success && lRes.data?.length) liveLostFound = lRes.data.map((l) => ({ ...l, id: l._id || l.id }));
         if (nRes?.success && nRes.data?.length) liveNotifs = nRes.data.map((n) => ({ ...n, id: n._id || n.id, time: "recent" }));
       } catch (err) {
-        console.warn("Backend API fetch fallback to local:", err);
+        console.warn("Backend API sync fallback to local store:", err);
       }
 
       const defaultData = seedData();
@@ -488,21 +745,42 @@ export default function App() {
 
       if (savedSession) {
         const found = u.find((x) => x.email === savedSession);
-        if (found) { setSession(savedSession); setMe(found); setRole(found.role); setView("home"); }
-        else setView("splash");
-      } else setView("splash");
+        if (found) {
+          setSession(savedSession);
+          setMe(found);
+          setRole(found.role);
+          setView("home");
+        } else {
+          setView("splash");
+        }
+      } else {
+        setView("splash");
+      }
       setBooted(true);
     })();
   }, []);
 
   useEffect(() => {
     if (view === "splash") {
-      const t = setTimeout(() => setView((v) => (v === "splash" ? "login" : v)), 1300);
+      const t = setTimeout(() => setView((v) => (v === "splash" ? "login" : v)), 1200);
       return () => clearTimeout(t);
     }
   }, [view]);
 
-  function persistUsers(next) { setUsers(next); storageSet("cc_users", next); }
+  // Apply dark theme class
+  useEffect(() => {
+    if (theme === "dark") {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+  }, [theme]);
+
+  function persistUsers(next) {
+    setUsers(next);
+    storageSet("cc_users", next);
+  }
+
   function persistData(updater) {
     setData((prev) => {
       const next = typeof updater === "function" ? updater(prev) : updater;
@@ -524,62 +802,107 @@ export default function App() {
       return;
     }
     const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
-    if (!found) return toast("No account found for that email. Try registering.");
+    if (!found) return toast("No account found for that email. Register or use demo credentials.");
     if (found.password !== password) return toast("Incorrect password.");
-    setSession(found.email); setMe(found); setRole(found.role);
+    setSession(found.email);
+    setMe(found);
+    setRole(found.role);
     storageSet("cc_session", found.email);
     setView("home");
     toast(`Welcome back, ${found.name.split(" ")[0]}`);
   }
+
   async function handleRegister(profile) {
-    if (users.some((u) => u.email.toLowerCase() === profile.email.toLowerCase())) { toast("An account with that email already exists."); return false; }
-    try {
-      await apiRegister(profile);
-    } catch (e) {}
+    if (users.some((u) => u.email.toLowerCase() === profile.email.toLowerCase())) {
+      toast("An account with that email already exists.");
+      return false;
+    }
+    try { await apiRegister(profile); } catch (e) {}
     const next = [...users, profile];
     persistUsers(next);
-    setSession(profile.email); setMe(profile); setRole(profile.role);
+    setSession(profile.email);
+    setMe(profile);
+    setRole(profile.role);
     storageSet("cc_session", profile.email);
     setView("home");
-    toast("Account created. Welcome to CampusConnect.");
+    toast("Institutional account registered successfully.");
     return true;
   }
+
   function updateMe(patch) {
     const updated = { ...me, ...patch };
     setMe(updated);
     persistUsers(users.map((u) => (u.email === me.email ? updated : u)));
   }
-  function logout() { setSession(null); setMe(null); storageSet("cc_session", null); setAuthStep("login"); setView("login"); }
 
-  const wrap = (child) => <div className={`cc-root${theme === "dark" ? " theme-dark" : ""}`} style={{ minHeight: "100vh", width: "100%" }}><GlobalStyle />{child}</div>;
-
-  if (!booted) return wrap(<BootScreen />);
-  if (view === "splash") return wrap(<SplashScreen />);
-  if (!session || view === "login" || view === "register" || view === "forgot") {
-    return wrap(<AuthShell authStep={authStep} setAuthStep={setAuthStep} onLogin={handleLogin} onRegister={handleRegister} toast={toast} toasts={toasts} theme={theme} toggleTheme={toggleTheme} />);
+  function logout() {
+    setSession(null);
+    setMe(null);
+    storageSet("cc_session", null);
+    setAuthStep("login");
+    setView("login");
+    toast("Logged out successfully");
   }
-  return wrap(<MainApp me={me} updateMe={updateMe} role={role} setRole={setRole} data={data} persistData={persistData} logout={logout} toast={toast} toasts={toasts} theme={theme} toggleTheme={toggleTheme} />);
+
+  if (!booted) return <BootScreen />;
+  if (view === "splash") return <SplashScreen />;
+  if (!session || view === "login" || view === "register" || view === "forgot") {
+    return (
+      <AuthShell
+        authStep={authStep}
+        setAuthStep={setAuthStep}
+        onLogin={handleLogin}
+        onRegister={handleRegister}
+        toast={toast}
+        toasts={toasts}
+        theme={theme}
+        toggleTheme={toggleTheme}
+      />
+    );
+  }
+
+  return (
+    <MainApp
+      me={me}
+      updateMe={updateMe}
+      role={role}
+      setRole={setRole}
+      data={data}
+      persistData={persistData}
+      logout={logout}
+      toast={toast}
+      toasts={toasts}
+      theme={theme}
+      toggleTheme={toggleTheme}
+    />
+  );
 }
 
+/* ----------------------------- Boot / Splash ----------------------------- */
+
 function BootScreen() {
-  return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#0F172A", color: "#fff", fontSize: 14, fontFamily: "'Inter',sans-serif", fontWeight: 500 }}>Loading CampusConnect…</div>;
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground font-sans">
+      <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
+      <span className="text-xs text-muted-foreground font-medium">Loading workspace…</span>
+    </div>
+  );
 }
 
 function SplashScreen() {
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "linear-gradient(160deg,#0F172A 0%,#1E293B 60%,#0F172A 100%)" }}>
-      <div className="cc-rise" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
-        <div style={{ width: 68, height: 68, borderRadius: 14, background: "#2563EB", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M4 7l8-4 8 4-8 4-8-4z" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" /><path d="M7 10.5V16c0 1 2.2 2.5 5 2.5s5-1.5 5-2.5v-5.5" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /><path d="M20 8v6" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" /></svg>
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground relative">
+      <div className="flex flex-col items-center gap-5 z-10 p-6 text-center max-w-sm">
+        <CampusConnectLogo size={44} showText={false} />
+        <div>
+          <div className="text-2xl font-bold tracking-tight text-foreground">CampusConnect</div>
+          <div className="text-xs text-muted-foreground mt-1">Multi-Institution Campus Management Platform</div>
         </div>
-        <div style={{ textAlign: "center" }}>
-          <div className="font-display" style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.01em", color: "#fff" }}>CampusConnect</div>
-          <div className="font-mono" style={{ fontSize: 10.5, color: "#93A5C4", marginTop: 8, letterSpacing: ".1em", textTransform: "uppercase", fontWeight: 600 }}>{COLLEGE}</div>
-        </div>
-        <div style={{ width: 130, height: 4, borderRadius: 99, background: "rgba(255,255,255,.14)", overflow: "hidden" }}>
-          <div style={{ height: "100%", background: "#2563EB", animation: "ccLoad 1.2s ease forwards" }} />
+        <div className="w-40 h-1 rounded-full bg-muted overflow-hidden relative">
+          <div className="h-full bg-primary rounded-full" style={{ animation: "ccSplashLoad 0.9s ease forwards" }} />
         </div>
       </div>
+      <style>{`@keyframes ccSplashLoad { from{width:0%} to{width:100%} }`}</style>
     </div>
   );
 }
@@ -588,41 +911,102 @@ function SplashScreen() {
 
 function AuthShell({ authStep, setAuthStep, onLogin, onRegister, toast, toasts, theme, toggleTheme }) {
   return (
-    <div style={{ minHeight: "100vh", display: "flex", position: "relative" }}>
+    <div className="min-h-screen flex relative bg-background">
       <ToastWrap toasts={toasts} />
-      <button
-        className="btn-cc-ghost"
-        style={{ position: "absolute", top: 16, right: 16, zIndex: 20, padding: "7px 9px", display: "flex", alignItems: "center" }}
+
+      {/* Theme Toggle Top-Right */}
+      <Button
+        variant="outline"
+        size="icon"
+        className="absolute top-5 right-5 z-30 h-9 w-9 rounded-md bg-card/80 border-border shadow-xs"
         onClick={toggleTheme}
         title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
       >
-        {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-      </button>
-      <div className="d-none-mobile" style={{ width: "44%", background: "linear-gradient(160deg,#0F172A 0%,#1E293B 55%,#0F172A 100%)", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 52 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#fff", fontWeight: 700, fontSize: 16 }} className="font-display">
-          <div style={{ width: 28, height: 28, borderRadius: 8, background: "#2563EB", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 7l8-4 8 4-8 4-8-4z" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" /></svg>
-          </div>
-          CampusConnect
-        </div>
+        {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+      </Button>
+
+      {/* Left Informational Panel (Clean, mature enterprise presentation) */}
+      <div className="hidden lg:flex w-[44%] xl:w-[42%] bg-muted/30 border-r border-border p-10 xl:p-14 flex-col justify-between select-none">
+        {/* Top Brand */}
         <div>
-          <div className="font-mono" style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 10.5, fontWeight: 600, color: "#93A5C4", border: "1px solid rgba(255,255,255,.18)", padding: "4px 10px", borderRadius: 6, letterSpacing: 1.2, marginBottom: 18, textTransform: "uppercase" }}>
-            Campus Portal · {COLLEGE}
-          </div>
-          <h1 className="font-display" style={{ color: "#fff", fontSize: 36, fontWeight: 800, letterSpacing: "-.01em", lineHeight: 1.15, maxWidth: 400 }}>One system of record for the entire campus.</h1>
-          <p style={{ color: "rgba(255,255,255,.62)", fontSize: 13.5, marginTop: 18, maxWidth: 360 }}>Announcements, portfolios, events, placements and clubs — verified, role-aware, and unified in one place.</p>
+          <CampusConnectLogo size={32} />
+          <span className="text-xs text-muted-foreground mt-1.5 block font-medium">
+            Multi-Campus Management & Student Services Platform
+          </span>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {["Students", "Faculty", "Clubs", "Placement Cell", "Admin"].map((r) => (
-            <span key={r} className="cc-chip" style={{ background: "rgba(255,255,255,.06)", color: "#CBD5E1", borderColor: "rgba(255,255,255,.16)" }}>{r}</span>
-          ))}
+
+        {/* Center Institutional Features */}
+        <div className="space-y-6 my-auto py-8">
+          <div>
+            <h1 className="text-2xl xl:text-3xl font-semibold tracking-tight text-foreground leading-snug">
+              A unified system of record for the modern institution.
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-2.5 leading-relaxed max-w-md">
+              Connecting students, faculty, placement cells, and administration through a single, role-aware institutional platform.
+            </p>
+          </div>
+
+          <div className="space-y-4 pt-2">
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 rounded-md bg-primary/10 text-primary flex items-center justify-center flex-none mt-0.5">
+                <FileText size={16} />
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-foreground">Verified Academic Circulars</div>
+                <div className="text-xs text-muted-foreground mt-0.5">Official departmental notices, practical schedules, and exam updates</div>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 rounded-md bg-primary/10 text-primary flex items-center justify-center flex-none mt-0.5">
+                <Briefcase size={16} />
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-foreground">Placement & Corporate Drives</div>
+                <div className="text-xs text-muted-foreground mt-0.5">Direct hiring pipelines with real-time application tracking and CTC benchmarking</div>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 rounded-md bg-primary/10 text-primary flex items-center justify-center flex-none mt-0.5">
+                <Sparkles size={16} />
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-foreground">Student Identity & Portfolio Dossier</div>
+                <div className="text-xs text-muted-foreground mt-0.5">Verified engineering capstones, skill discovery, and campus activities</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="text-xs text-muted-foreground flex items-center gap-2 pt-4 border-t border-border">
+          <ShieldCheck size={14} className="text-emerald-600 dark:text-emerald-400" />
+          <span>Institutional RBAC · Multi-tenant Architecture</span>
         </div>
       </div>
-      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: "var(--chalk)" }}>
-        <div className="cc-rise" style={{ width: "100%", maxWidth: 380 }}>
-          {authStep === "login" && <LoginForm onLogin={onLogin} setAuthStep={setAuthStep} />}
-          {authStep === "register" && <RegisterForm onRegister={onRegister} setAuthStep={setAuthStep} />}
-          {authStep === "forgot" && <ForgotForm setAuthStep={setAuthStep} toast={toast} />}
+
+      {/* Right Login Form Container */}
+      <div className="flex-1 flex items-center justify-center p-6 sm:p-12 relative z-10">
+        <div className="w-full max-w-md">
+          {/* Mobile Logo Header */}
+          <div className="lg:hidden flex items-center gap-2.5 mb-6">
+            <CampusConnectLogo size={32} />
+          </div>
+
+          <Card className="border border-border bg-card rounded-xl shadow-xs">
+            <CardContent className="p-6 sm:p-8">
+              {authStep === "login" && (
+                <LoginForm onLogin={onLogin} setAuthStep={setAuthStep} />
+              )}
+              {authStep === "register" && (
+                <RegisterForm onRegister={onRegister} setAuthStep={setAuthStep} />
+              )}
+              {authStep === "forgot" && (
+                <ForgotForm setAuthStep={setAuthStep} toast={toast} />
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>
@@ -632,55 +1016,206 @@ function AuthShell({ authStep, setAuthStep, onLogin, onRegister, toast, toasts, 
 function LoginForm({ onLogin, setAuthStep }) {
   const [email, setEmail] = useState("parth.gupta@tcsc.edu.in");
   const [password, setPassword] = useState("campus123");
+  const [activePersona, setActivePersona] = useState("student");
+
+  // Derive institution context dynamically
+  const detectedInst = resolveInstitution(email);
+
+  function setDemo(roleType) {
+    setActivePersona(roleType);
+    if (roleType === "student") {
+      setEmail("parth.gupta@tcsc.edu.in");
+      setPassword("campus123");
+    } else {
+      setEmail("admin@tcsc.edu.in");
+      setPassword("admin123");
+    }
+  }
+
   return (
-    <form onSubmit={(e) => { e.preventDefault(); onLogin(email, password); }}>
-      <h2 className="font-display" style={{ fontWeight: 800, fontSize: 23, color: "var(--ink)" }}>Sign in</h2>
-      <p style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 4 }}>Use your institutional email to continue.</p>
-      <div style={{ marginTop: 22 }}>
-        <label className="cc-label">College email</label>
-        <input required type="email" className="cc-input" style={{ marginTop: 5 }} value={email} onChange={(e) => setEmail(e.target.value)} />
+    <form onSubmit={(e) => { e.preventDefault(); onLogin(email, password); }} className="space-y-4">
+      <div>
+        <h2 className="text-xl font-bold text-foreground tracking-tight">Sign in to your account</h2>
+        <p className="text-muted-foreground text-xs mt-1">
+          {detectedInst && detectedInst.id !== "generic" ? (
+            <span>Institutional Workspace: <strong className="text-foreground font-semibold">{detectedInst.name}</strong></span>
+          ) : (
+            "Access your institutional workspace, courses, and campus services."
+          )}
+        </p>
       </div>
-      <div style={{ marginTop: 12 }}>
-        <label className="cc-label">Password</label>
-        <input required type="password" className="cc-input" style={{ marginTop: 5 }} value={password} onChange={(e) => setPassword(e.target.value)} />
+
+      {/* Segmented Persona Switcher (Clean, professional control) */}
+      <div className="space-y-1.5 pt-1">
+        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
+          Demo Persona
+        </span>
+        <div className="grid grid-cols-2 p-1 bg-muted/60 border border-border rounded-lg gap-1">
+          <button
+            type="button"
+            className={cn(
+              "py-1.5 px-3 rounded-md text-xs font-medium transition-colors flex items-center justify-center gap-1.5",
+              activePersona === "student"
+                ? "bg-card text-foreground shadow-xs font-semibold"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+            onClick={() => setDemo("student")}
+          >
+            <GraduationCap size={14} className="text-primary" />
+            <span>Student (Parth)</span>
+          </button>
+          <button
+            type="button"
+            className={cn(
+              "py-1.5 px-3 rounded-md text-xs font-medium transition-colors flex items-center justify-center gap-1.5",
+              activePersona === "admin"
+                ? "bg-card text-foreground shadow-xs font-semibold"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+            onClick={() => setDemo("admin")}
+          >
+            <ShieldCheck size={14} className="text-primary" />
+            <span>Administrator (Dean)</span>
+          </button>
+        </div>
       </div>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginTop: 12 }}>
-        <label style={{ display: "flex", gap: 6, alignItems: "center", color: "var(--slate)" }}><input type="checkbox" defaultChecked /> Keep me signed in</label>
-        <a href="#" onClick={(e) => { e.preventDefault(); setAuthStep("forgot"); }} style={{ fontWeight: 600, color: "var(--ink)" }}>Forgot password?</a>
+
+      <div className="space-y-3 pt-1">
+        <div>
+          <label className="text-xs font-medium text-foreground block mb-1.5">
+            Institutional Email Address
+          </label>
+          <Input
+            required
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="name@institution.edu"
+            className="h-10 rounded-md"
+          />
+        </div>
+        <div>
+          <div className="flex justify-between items-center mb-1.5">
+            <label className="text-xs font-medium text-foreground">
+              Password
+            </label>
+            <a
+              href="#"
+              onClick={(e) => { e.preventDefault(); setAuthStep("forgot"); }}
+              className="text-xs text-primary hover:underline font-medium"
+            >
+              Forgot password?
+            </a>
+          </div>
+          <Input
+            required
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="h-10 rounded-md"
+          />
+        </div>
       </div>
-      <button className="btn-cc-primary" style={{ width: "100%", marginTop: 18 }}>Sign in</button>
-      <p style={{ fontSize: 11.5, textAlign: "center", color: "var(--slate)", marginTop: 12 }}>Demo account pre-filled — or create your own below.</p>
-      <p style={{ fontSize: 13.5, textAlign: "center", marginTop: 16 }}>New here? <a href="#" onClick={(e) => { e.preventDefault(); setAuthStep("register"); }} style={{ fontWeight: 700, color: "var(--marigold-d)" }}>Create an account</a></p>
+
+      <Button type="submit" variant="default" className="w-full h-10 text-xs font-semibold gap-2 mt-2 rounded-md shadow-xs">
+        <span>Sign in</span>
+        <ArrowRight size={14} />
+      </Button>
+
+      <div className="pt-2 text-center text-xs text-muted-foreground">
+        Need an institutional account?{" "}
+        <a
+          href="#"
+          onClick={(e) => { e.preventDefault(); setAuthStep("register"); }}
+          className="font-semibold text-primary hover:underline"
+        >
+          Register dossier
+        </a>
+      </div>
     </form>
   );
 }
 
 function RegisterForm({ onRegister, setAuthStep }) {
-  const [form, setForm] = useState({ name: "", email: "", roll: "", role: "student", password: "", dept: "" });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    roll: "",
+    role: "student",
+    password: "",
+    dept: "Dept. of Information Technology",
+  });
+
   function set(k, v) { setForm((f) => ({ ...f, [k]: v })); }
+
   function submit(e) {
     e.preventDefault();
-    if (!form.email.endsWith("@tcsc.edu.in")) { alert("Only @tcsc.edu.in emails can register."); return; }
-    onRegister({ ...form, dept: form.dept || "Not specified", bio: "", skills: [] });
+    if (!form.email || !form.email.includes("@")) {
+      alert("Please provide a valid institutional email address.");
+      return;
+    }
+    const detectedInst = resolveInstitution(form.email);
+    onRegister({
+      ...form,
+      dept: form.dept || "Academic Department",
+      institution: detectedInst,
+      bio: `Student at ${detectedInst.name}.`,
+      skills: ["Java", "React", "Data Structures"],
+    });
   }
+
   return (
-    <form onSubmit={submit}>
-      <h2 className="font-display" style={{ fontWeight: 800, fontSize: 23, color: "var(--ink)" }}>Create your account</h2>
-      <p style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 4 }}>Only verified {COLLEGE} emails can register.</p>
-      <div style={{ marginTop: 18 }}><label className="cc-label">Full name</label><input required className="cc-input" style={{ marginTop: 5 }} placeholder="e.g. Parth Gupta" value={form.name} onChange={(e) => set("name", e.target.value)} /></div>
-      <div style={{ marginTop: 12 }}><label className="cc-label">College email</label><input required type="email" className="cc-input" style={{ marginTop: 5 }} placeholder="yourname@tcsc.edu.in" value={form.email} onChange={(e) => set("email", e.target.value)} /></div>
-      <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
-        <div style={{ flex: 1 }}><label className="cc-label">Roll no.</label><input required className="cc-input" style={{ marginTop: 5 }} placeholder="261777" value={form.roll} onChange={(e) => set("roll", e.target.value)} /></div>
-        <div style={{ flex: 1 }}>
-          <label className="cc-label">Role</label>
-          <select className="cc-input" style={{ marginTop: 5 }} value={form.role} onChange={(e) => set("role", e.target.value)}>
-            {Object.entries(ROLE_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+    <form onSubmit={submit} className="space-y-3.5">
+      <div>
+        <h2 className="text-xl font-bold text-foreground tracking-tight">Create Institutional Account</h2>
+        <p className="text-muted-foreground text-xs mt-1">Register your student or faculty profile on CampusConnect.</p>
+      </div>
+
+      <div>
+        <label className="text-xs font-medium text-foreground block mb-1">Full Name</label>
+        <Input required placeholder="e.g. Sanya Mehta" value={form.name} onChange={(e) => set("name", e.target.value)} className="h-9 rounded-md" />
+      </div>
+
+      <div>
+        <label className="text-xs font-medium text-foreground block mb-1">Institutional Email</label>
+        <Input required type="email" placeholder="sanya@institution.edu" value={form.email} onChange={(e) => set("email", e.target.value)} className="h-9 rounded-md" />
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5">
+        <div>
+          <label className="text-xs font-medium text-foreground block mb-1">Roll / Identifier</label>
+          <Input required placeholder="261799" value={form.roll} onChange={(e) => set("roll", e.target.value)} className="h-9 rounded-md" />
+        </div>
+        <div>
+          <label className="text-xs font-medium text-foreground block mb-1">Role</label>
+          <select className="cc-select" value={form.role} onChange={(e) => set("role", e.target.value)}>
+            {Object.entries(ROLE_META).map(([k, v]) => (
+              <option key={k} value={k}>{v.label}</option>
+            ))}
           </select>
         </div>
       </div>
-      <div style={{ marginTop: 12 }}><label className="cc-label">Password</label><input required type="password" className="cc-input" style={{ marginTop: 5 }} placeholder="Create a password" value={form.password} onChange={(e) => set("password", e.target.value)} /></div>
-      <button className="btn-cc-accent" style={{ width: "100%", marginTop: 18 }}>Create account</button>
-      <p style={{ fontSize: 13.5, textAlign: "center", marginTop: 16 }}>Already registered? <a href="#" onClick={(e) => { e.preventDefault(); setAuthStep("login"); }} style={{ fontWeight: 700, color: "var(--marigold-d)" }}>Sign in</a></p>
+
+      <div>
+        <label className="text-xs font-medium text-foreground block mb-1">Department / Branch</label>
+        <Input placeholder="e.g. Dept. of Computer Science" value={form.dept} onChange={(e) => set("dept", e.target.value)} className="h-9 rounded-md" />
+      </div>
+
+      <div>
+        <label className="text-xs font-medium text-foreground block mb-1">Password</label>
+        <Input required type="password" placeholder="Create password" value={form.password} onChange={(e) => set("password", e.target.value)} className="h-9 rounded-md" />
+      </div>
+
+      <Button type="submit" variant="default" className="w-full mt-2 rounded-md h-9 text-xs font-semibold shadow-xs">
+        Complete Registration
+      </Button>
+
+      <div className="text-center text-xs text-muted-foreground pt-1">
+        Already registered?{" "}
+        <a href="#" onClick={(e) => { e.preventDefault(); setAuthStep("login"); }} className="font-semibold text-primary hover:underline">
+          Sign in
+        </a>
+      </div>
     </form>
   );
 }
@@ -688,418 +1223,971 @@ function RegisterForm({ onRegister, setAuthStep }) {
 function ForgotForm({ setAuthStep, toast }) {
   const [email, setEmail] = useState("");
   return (
-    <form onSubmit={(e) => { e.preventDefault(); toast("Reset link sent to " + email); setAuthStep("login"); }}>
-      <h2 className="font-display" style={{ fontWeight: 800, fontSize: 23, color: "var(--ink)" }}>Reset password</h2>
-      <p style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 4 }}>We'll email you a secure reset link.</p>
-      <div style={{ marginTop: 18 }}><label className="cc-label">College email</label><input required type="email" className="cc-input" style={{ marginTop: 5 }} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="yourname@tcsc.edu.in" /></div>
-      <button className="btn-cc-primary" style={{ width: "100%", marginTop: 18 }}>Send reset link</button>
-      <p style={{ fontSize: 13.5, textAlign: "center", marginTop: 16 }}><a href="#" onClick={(e) => { e.preventDefault(); setAuthStep("login"); }} style={{ fontWeight: 700, color: "var(--marigold-d)" }}>← Back to sign in</a></p>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        toast("Password recovery link sent to " + (email || "registered address"));
+        setAuthStep("login");
+      }}
+      className="space-y-4"
+    >
+      <div>
+        <h2 className="text-xl font-bold text-foreground tracking-tight">Account Recovery</h2>
+        <p className="text-muted-foreground text-xs mt-1">Enter your institutional email and we will send password reset instructions.</p>
+      </div>
+
+      <div>
+        <label className="text-xs font-medium text-foreground block mb-1.5">Institutional Email</label>
+        <Input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@institution.edu" className="h-10 rounded-md" />
+      </div>
+
+      <Button type="submit" className="w-full rounded-md h-10 text-xs font-semibold shadow-xs">
+        Send Reset Link
+      </Button>
+
+      <div className="text-center text-xs">
+        <a href="#" onClick={(e) => { e.preventDefault(); setAuthStep("login"); }} className="font-semibold text-primary hover:underline">
+          ← Return to sign in
+        </a>
+      </div>
     </form>
   );
 }
 
-/* ================================ MAIN APP ================================ */
+/* ================================ MAIN WORKSPACE ================================ */
 
-const NAV_ITEMS = [
-  { key: "home", label: "Home feed", icon: Home },
-  { key: "explore", label: "Explore people", icon: Compass },
-  { key: "events", label: "Events", icon: Calendar },
-  { key: "placement", label: "Placement hub", icon: Briefcase },
-  { key: "skill", label: "Skill discovery", icon: Award },
-  { key: "projects", label: "Collaboration", icon: FolderKanban },
-  { key: "market", label: "Marketplace", icon: ShoppingBag },
-  { key: "lostfound", label: "Lost & found", icon: MapPin },
-  { key: "messages", label: "Messages", icon: MessageSquare },
-  { key: "notifications", label: "Notifications", icon: Bell },
+const NAV_SECTIONS = [
+  {
+    label: "Dispatches",
+    items: [
+      { key: "home", label: "Campus Feed", icon: Home },
+      { key: "explore", label: "Directory", icon: Compass },
+      { key: "messages", label: "Messages", icon: MessageSquare },
+      { key: "notifications", label: "Bulletins", icon: Bell },
+    ],
+  },
+  {
+    label: "Campus Life",
+    items: [
+      { key: "events", label: "Events & Calendar", icon: Calendar },
+      { key: "projects", label: "Collaboration Hub", icon: FolderKanban },
+      { key: "market", label: "Swap Marketplace", icon: ShoppingBag },
+      { key: "lostfound", label: "Lost & Found", icon: MapPin },
+    ],
+  },
+  {
+    label: "Career & Skills",
+    items: [
+      { key: "placement", label: "Placement Cell", icon: Briefcase },
+      { key: "skill", label: "Skill Discovery", icon: Award },
+    ],
+  },
+  {
+    label: "Account",
+    items: [
+      { key: "profile", label: "Student Dossier", icon: Sparkles },
+      { key: "settings", label: "Settings & Roles", icon: SettingsIcon },
+    ],
+  },
 ];
 
 function MainApp({ me, updateMe, role, setRole, data, persistData, logout, toast, toasts, theme, toggleTheme }) {
   const [view, setView] = useState("home");
   const [navOpen, setNavOpen] = useState(false);
   const unreadCount = data.notifications.filter((n) => n.unread).length;
-  const sectionAlerts = {
-    home: data.notifications.filter((n) => n.unread && /announcement|update|news|feed|dashboard/i.test(n.text)).length,
-    explore: data.notifications.filter((n) => n.unread && /profile|people|search|connect|network/i.test(n.text)).length,
-    events: data.notifications.filter((n) => n.unread && /event|workshop|talk|registration|seminar|conference|session|webinar/i.test(n.text)).length,
-    placement: data.notifications.filter((n) => n.unread && /placement|drive|application|internship|T&P|Placement Cell/i.test(n.text)).length,
-    skill: data.notifications.filter((n) => n.unread && /skill|portfolio|profile|viewed|endorsement|recruit/i.test(n.text)).length,
-    projects: data.notifications.filter((n) => n.unread && /project|team|collaboration|club|build|repo|hackathon/i.test(n.text)).length,
-    market: data.notifications.filter((n) => n.unread && /marketplace|listing|seller|buy|sell|order|price|item/i.test(n.text)).length,
-    lostfound: data.notifications.filter((n) => n.unread && /lost|found|duplicate entry|front desk|missing|recovered/i.test(n.text)).length,
-    messages: data.notifications.filter((n) => n.unread && /message|dm|direct message|chat|inbox|reply/i.test(n.text)).length,
-    notifications: unreadCount,
-  };
-  const showDashboard = role !== "student";
+  const currentInst = resolveInstitution(me);
 
-  function go(v) { setView(v); setNavOpen(false); }
+  function go(v) {
+    setView(v);
+    setNavOpen(false);
+  }
 
   return (
-    <div style={{ minHeight: "100vh", width: "100%" }}>
+    <div className="min-h-screen w-full bg-background flex flex-col font-sans">
       <ToastWrap toasts={toasts} />
 
-      {/* Topbar */}
-      <div style={{ position: "sticky", top: 0, zIndex: 50, background: "var(--chalk)", borderBottom: "1px solid var(--line)", padding: "10px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <button className="btn-cc-ghost cc-mobile-only" style={{ padding: "7px 9px" }} onClick={() => setNavOpen((o) => !o)}>
+      {/* Enterprise Top Navigation Bar (Fixed height, balanced alignment) */}
+      <header className="sticky top-0 z-50 h-14 bg-card border-b border-border px-4 sm:px-6 flex items-center justify-between shadow-xs">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="cc-mobile-only h-8 w-8 rounded-md"
+            onClick={() => setNavOpen((o) => !o)}
+          >
             {navOpen ? <ChevronLeft size={16} /> : <Menu size={16} />}
-          </button>
-          <div className="font-display" style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, fontSize: 15, letterSpacing: "-.01em" }}>
-            <div style={{ width: 26, height: 26, borderRadius: 7, background: "#2563EB", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 7l8-4 8 4-8 4-8-4z" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" /></svg>
-            </div>
-            CampusConnect
-          </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <button className="btn-cc-ghost" style={{ padding: "7px 9px", display: "flex", alignItems: "center" }} onClick={toggleTheme} title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
-            {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
-          <button className="btn-cc-ghost" style={{ padding: "7px 10px", position: "relative", display: "flex", alignItems: "center" }} onClick={() => go("notifications")}>
-            <Bell size={16} />
-            {unreadCount > 0 && <span style={{ position: "absolute", top: -4, right: -4, background: "var(--coral)", color: "#fff", fontSize: 10, fontWeight: 700, borderRadius: 999, width: 16, height: 16, display: "flex", alignItems: "center", justifyContent: "center" }}>{unreadCount}</span>}
-          </button>
-          <div onClick={() => go("profile")} style={{ cursor: "pointer" }}><Avatar name={me.name} size={34} /></div>
-        </div>
-      </div>
+          </Button>
 
-      <div style={{ display: "flex" }}>
-        {/* Sidebar (desktop always, mobile as slide-down) */}
-        <div className={navOpen ? "cc-sidebar-open" : "cc-sidebar-closed"} style={{
-          width: 236, flex: "none", borderRight: "1px solid var(--line)", background: "var(--surface)", padding: 14,
-          position: "sticky", top: 53, height: "calc(100vh - 53px)", overflowY: "auto",
-        }}>
-          <div className={`cc-id-chip ${ROLE_META[role].cls}`} style={{ marginBottom: 12 }}>
-            <Avatar name={me.name} size={34} />
-            <div style={{ fontSize: 12.5, overflow: "hidden" }}>
-              <div style={{ fontWeight: 700, whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden" }}>{me.name}</div>
-              <div className="font-mono" style={{ fontSize: 10.5, color: "var(--slate)" }}>#{me.roll} · {ROLE_META[role].label}</div>
+          {/* Logo & Institution Label */}
+          <div className="flex items-center gap-3 cursor-pointer" onClick={() => go("home")}>
+            <CampusConnectLogo size={28} />
+            <div className="hidden sm:flex items-center gap-2.5">
+              <span className="h-4 w-px bg-border" />
+              <span className="text-xs font-medium text-muted-foreground max-w-[240px] truncate" title={currentInst.name}>
+                {currentInst.name}
+              </span>
             </div>
           </div>
-          <button className="btn-cc-accent" style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, marginBottom: 10 }} onClick={() => go("home")}>
-            <Plus size={15} /> {role === "student" ? "Create post" : "Go to feed"}
-          </button>
-          {showDashboard && (
-            <>
-              <div onClick={() => go("home")} className={`cc-navlink ${view === "home" ? "active" : ""}`}>
-                <LayoutDashboard size={16} /> Dashboard
+        </div>
+
+        {/* Compact Campus Status Indicator */}
+        <div className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-md bg-muted/60 border border-border/60 text-xs text-muted-foreground">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+          <span className="font-medium text-foreground text-xs">Campus Active</span>
+          <span className="text-border">·</span>
+          <span>{new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span>
+        </div>
+
+        {/* Right Controls */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {/* Perspective Selector */}
+          <div className="hidden sm:flex items-center gap-1.5">
+            <span className="text-xs text-muted-foreground font-medium">Role:</span>
+            <select
+              value={role}
+              onChange={(e) => {
+                setRole(e.target.value);
+                toast(`Switched perspective to ${ROLE_META[e.target.value].label}`);
+              }}
+              className="h-8 bg-background text-foreground font-medium text-xs border border-input rounded-md px-2 focus:ring-1 focus:ring-primary focus:outline-none cursor-pointer"
+            >
+              {Object.entries(ROLE_META).map(([k, v]) => (
+                <option key={k} value={k}>{v.label}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Theme Toggle */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleTheme}
+            className="h-8 w-8 rounded-md text-muted-foreground hover:text-foreground"
+            title={theme === "dark" ? "Switch to Light mode" : "Switch to Dark mode"}
+          >
+            {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+          </Button>
+
+          {/* Notifications Bell */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => go("notifications")}
+            className="h-8 w-8 rounded-md text-muted-foreground hover:text-foreground relative"
+            title="Notifications"
+          >
+            <Bell size={15} />
+            {unreadCount > 0 && (
+              <span className="absolute top-1 right-1 min-w-[15px] h-3.5 rounded-full bg-primary text-primary-foreground font-bold text-[9px] flex items-center justify-center px-0.5">
+                {unreadCount}
+              </span>
+            )}
+          </Button>
+
+          <span className="h-4 w-px bg-border hidden sm:block" />
+
+          {/* Profile Control */}
+          <div
+            onClick={() => go("profile")}
+            className="flex items-center gap-2 cursor-pointer select-none group p-1 rounded-md hover:bg-muted/50 transition-colors"
+            title="View Profile Dossier"
+          >
+            <CcAvatar name={me?.name || "User"} size={28} role={role} />
+            <div className="hidden lg:block text-left">
+              <div className="text-xs font-medium text-foreground leading-tight group-hover:text-primary transition-colors">
+                {me?.name ? me.name.split(" ")[0] : "Account"}
               </div>
-              <div style={{ height: 1, background: "var(--line)", margin: "8px 0" }} />
-            </>
+              <div className="text-[10px] text-muted-foreground capitalize">
+                {ROLE_META[role]?.label || role}
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Layout */}
+      <div className="flex-1 flex max-w-7xl w-full mx-auto">
+        {/* Left Sidebar Navigation (Restrained, clear vertical rhythm) */}
+        <aside
+          className={cn(
+            "w-60 flex-none border-r border-border bg-card p-3 space-y-4 select-none overflow-y-auto",
+            navOpen ? "cc-sidebar-open" : "cc-sidebar-closed"
           )}
-          {NAV_ITEMS.map((n) => {
-            const Icon = n.icon;
-            const count = sectionAlerts[n.key] || 0;
-            return (
-              <div key={n.key} onClick={() => go(n.key)} className={`cc-navlink ${view === n.key ? "active" : ""}`} style={{ position: "relative" }}>
-                <Icon size={16} />
-                <span>{n.label}</span>
-                {count > 0 && (
-                  <span style={{
-                    position: "absolute",
-                    right: 12,
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    background: "var(--coral)",
-                    color: n.key === "notifications" ? "#fff" : "transparent",
-                    fontSize: 10,
-                    fontWeight: 700,
-                    borderRadius: 999,
-                    minWidth: n.key === "notifications" ? 18 : 10,
-                    height: n.key === "notifications" ? 18 : 10,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    padding: n.key === "notifications" ? "0 5px" : 0,
-                  }}>
-                    {n.key === "notifications" ? count : ""}
-                  </span>
-                )}
-              </div>
-            );
-          })}
-          <div style={{ height: 1, background: "var(--line)", margin: "8px 0" }} />
-          <div onClick={() => go("profile")} className={`cc-navlink ${view === "profile" ? "active" : ""}`}><Sparkles size={16} /> My profile</div>
-          <div onClick={() => go("settings")} className={`cc-navlink ${view === "settings" ? "active" : ""}`}><SettingsIcon size={16} /> Settings</div>
-          <button className="btn-logout" style={{ width: "100%", marginTop: 14 }} onClick={logout}><LogOut size={15} /> Log out</button>
-        </div>
+          style={{ height: "calc(100vh - 56px)", position: "sticky", top: "56px" }}
+        >
+          {/* User Profile Mini Tile */}
+          <div className="p-2.5 rounded-lg border border-border bg-muted/30 flex items-center gap-2.5">
+            <CcAvatar name={me?.name} size={30} role={role} />
+            <div className="min-w-0 flex-1">
+              <div className="font-semibold text-xs text-foreground truncate">{me?.name}</div>
+              <div className="text-[11px] text-muted-foreground truncate">{me?.dept || currentInst.shortName}</div>
+            </div>
+            <RoleBadge role={role} />
+          </div>
 
-        {/* Main content */}
-        <div style={{ flex: 1, minWidth: 0, padding: "24px 32px 90px", maxWidth: 1180, margin: "0 auto", width: "100%" }}>
-          {view === "home" && (role === "student" ? <HomeFeed me={me} data={data} persistData={persistData} toast={toast} onNavigate={go} /> : <RoleDashboard role={role} data={data} persistData={persistData} toast={toast} setView={go} />)}
-          {view === "explore" && <ExplorePeople />}
+          {/* Grouped Navigation Sections */}
+          <div className="space-y-4">
+            {NAV_SECTIONS.map((sec) => (
+              <div key={sec.label} className="space-y-0.5">
+                <div className="px-3 mb-1 text-[11px] font-semibold text-muted-foreground tracking-wider uppercase">
+                  {sec.label}
+                </div>
+                {sec.items.map((item) => {
+                  const Icon = item.icon;
+                  const isSelected = view === item.key;
+                  return (
+                    <div
+                      key={item.key}
+                      onClick={() => go(item.key)}
+                      className={cn(
+                        "flex items-center gap-2.5 px-3 h-9 rounded-md text-xs font-medium transition-colors cursor-pointer select-none",
+                        isSelected
+                          ? "bg-primary/10 text-primary font-semibold border-l-2 border-primary rounded-l-none pl-2.5"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                      )}
+                    >
+                      <Icon size={16} className={isSelected ? "text-primary" : "text-muted-foreground/75"} />
+                      <span className="flex-1 truncate">{item.label}</span>
+                      {item.key === "notifications" && unreadCount > 0 && (
+                        <span className="min-w-[16px] h-4 rounded-full bg-primary text-primary-foreground font-semibold text-[10px] flex items-center justify-center px-1">
+                          {unreadCount}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+
+          {/* Sign Out & Node Status */}
+          <div className="pt-3 border-t border-border space-y-2">
+            <Button
+              variant="ghost"
+              className="w-full justify-start gap-2 text-xs h-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md"
+              onClick={logout}
+            >
+              <LogOut size={14} />
+              <span>Sign out</span>
+            </Button>
+
+            <div className="px-2.5 text-[11px] text-muted-foreground flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-none" />
+              <span className="truncate">{currentInst.shortName} · Online</span>
+            </div>
+          </div>
+        </aside>
+
+        {/* Main Content Viewport */}
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24">
+          {view === "home" && (
+            role === "student" ? (
+              <HomeFeed me={me} data={data} persistData={persistData} toast={toast} onNavigate={go} role={role} />
+            ) : (
+              <RoleDashboard role={role} data={data} persistData={persistData} toast={toast} setView={go} me={me} />
+            )
+          )}
+          {view === "explore" && <ExplorePeople onNavigate={go} />}
           {view === "events" && <EventsView me={me} data={data} persistData={persistData} toast={toast} />}
           {view === "placement" && <PlacementView me={me} data={data} persistData={persistData} toast={toast} />}
-          {view === "skill" && <SkillDiscovery />}
+          {view === "skill" && <SkillDiscovery onNavigate={go} />}
           {view === "projects" && <ProjectsView me={me} data={data} persistData={persistData} toast={toast} />}
           {view === "market" && <MarketView me={me} data={data} persistData={persistData} toast={toast} />}
           {view === "lostfound" && <LostFoundView me={me} data={data} persistData={persistData} toast={toast} />}
-          {view === "messages" && <MessagesView data={data} persistData={persistData} />}
+          {view === "messages" && <MessagesView data={data} persistData={persistData} me={me} />}
           {view === "notifications" && <NotificationsView data={data} persistData={persistData} />}
           {view === "profile" && <ProfileView me={me} updateMe={updateMe} data={data} toast={toast} onNavigate={go} />}
           {view === "settings" && <SettingsView data={data} persistData={persistData} role={role} setRole={setRole} logout={logout} setView={go} theme={theme} toggleTheme={toggleTheme} />}
-        </div>
+        </main>
       </div>
 
-      {/* Mobile bottom nav */}
-      <div className="cc-bottomnav cc-mobile-only">
-        {[["home", Home, "Feed"], ["explore", Compass, "Explore"], ["events", Calendar, "Events"], ["placement", Briefcase, "Jobs"], ["profile", Sparkles, "Profile"]].map(([key, Icon, label]) => (
-          <button key={key} className={`cc-bottomtab ${view === key ? "active" : ""}`} onClick={() => go(key)}>
-            <Icon size={18} /> <span>{label}</span>
+      {/* Mobile Bottom Tab Navigation */}
+      <nav className="cc-bottomnav cc-mobile-only">
+        {[
+          ["home", Home, "Feed"],
+          ["explore", Compass, "Directory"],
+          ["events", Calendar, "Events"],
+          ["placement", Briefcase, "Placements"],
+          ["profile", Sparkles, "Dossier"],
+        ].map(([key, Icon, label]) => (
+          <button
+            key={key}
+            className={cn("cc-bottomtab", view === key && "active")}
+            onClick={() => go(key)}
+          >
+            <Icon size={18} />
+            <span>{label}</span>
           </button>
         ))}
-      </div>
-
-      <style>{`
-        .cc-mobile-only{ display:none; }
-        .cc-sidebar-closed{ display:none; }
-        @media(max-width:899px){
-          .cc-mobile-only{ display:flex; }
-          .d-none-mobile{ display:none !important; }
-          .cc-sidebar-open{ display:block !important; position:fixed !important; top:53px; left:0; bottom:0; z-index:60; box-shadow:0 20px 40px rgba(15,23,42,.15); }
-        }
-        @media(min-width:900px){
-          .cc-sidebar-closed, .cc-sidebar-open{ display:block; position:sticky; }
-        }
-      `}</style>
+      </nav>
     </div>
   );
 }
 
-/* --------------------------------- Home feed ------------------------------ */
+/* =========================== VIEWS & BESPOKE ARCHITECTURE =========================== */
 
-function HomeFeed({ me, data, persistData, toast, onNavigate }) {
+/* --------------------------------- 1. Home Feed ------------------------------ */
+
+function HomeFeed({ me, data, persistData, toast, onNavigate, role }) {
   const [draft, setDraft] = useState("");
+  const [selectedTag, setSelectedTag] = useState("Update");
   const [commentDraft, setCommentDraft] = useState({});
   const [openComments, setOpenComments] = useState({});
 
   async function addPost() {
     if (!draft.trim()) return;
     const localId = uid();
-    const newPost = { id: localId, authorEmail: me.email, authorName: me.name, role: me.role, dept: me.dept || "Campus", time: "just now", text: draft.trim(), tag: "Update", likedBy: [], comments: [], savedBy: [] };
+    const newPost = {
+      id: localId,
+      authorEmail: me.email,
+      authorName: me.name,
+      role: me.role,
+      dept: me.dept || "Campus",
+      time: "Just now",
+      text: draft.trim(),
+      tag: selectedTag,
+      likedBy: [],
+      comments: [],
+      savedBy: [],
+      commitRef: selectedTag === "Project Update" ? "commit #build-" + uid() : undefined,
+    };
     persistData((d) => ({ ...d, posts: [newPost, ...d.posts] }));
     setDraft("");
-    toast("Post published");
+    toast("Broadcasted to campus bulletin");
     try {
       const res = await apiCreatePost({ text: newPost.text, tag: newPost.tag });
       if (res?.success && res.data) {
-        persistData((d) => ({ ...d, posts: d.posts.map((p) => (p.id === localId ? { ...p, id: res.data._id || res.data.id } : p)) }));
+        persistData((d) => ({
+          ...d,
+          posts: d.posts.map((p) => (p.id === localId ? { ...p, id: res.data._id || res.data.id } : p)),
+        }));
       }
     } catch (e) {}
   }
+
   async function toggleLike(id) {
-    persistData((d) => ({ ...d, posts: d.posts.map((p) => (p.id !== id ? p : { ...p, likedBy: p.likedBy.includes(me.email) ? p.likedBy.filter((e) => e !== me.email) : [...p.likedBy, me.email] })) }));
+    persistData((d) => ({
+      ...d,
+      posts: d.posts.map((p) =>
+        p.id !== id
+          ? p
+          : {
+              ...p,
+              likedBy: p.likedBy.includes(me.email)
+                ? p.likedBy.filter((e) => e !== me.email)
+                : [...p.likedBy, me.email],
+            }
+      ),
+    }));
     try { await apiToggleLike(id); } catch (e) {}
   }
+
   function toggleSave(id) {
-    persistData((d) => ({ ...d, posts: d.posts.map((p) => (p.id !== id ? p : { ...p, savedBy: p.savedBy.includes(me.email) ? p.savedBy.filter((e) => e !== me.email) : [...p.savedBy, me.email] })) }));
+    persistData((d) => ({
+      ...d,
+      posts: d.posts.map((p) =>
+        p.id !== id
+          ? p
+          : {
+              ...p,
+              savedBy: p.savedBy.includes(me.email)
+                ? p.savedBy.filter((e) => e !== me.email)
+                : [...p.savedBy, me.email],
+            }
+      ),
+    }));
+    toast("Saved to your personal dossier");
   }
+
   async function addComment(id) {
     const text = (commentDraft[id] || "").trim();
     if (!text) return;
-    persistData((d) => ({ ...d, posts: d.posts.map((p) => (p.id === id ? { ...p, comments: [...p.comments, { a: me.name, t: text }] } : p)) }));
+    persistData((d) => ({
+      ...d,
+      posts: d.posts.map((p) =>
+        p.id === id ? { ...p, comments: [...p.comments, { a: me.name, t: text }] } : p
+      ),
+    }));
     setCommentDraft((c) => ({ ...c, [id]: "" }));
     try { await apiAddComment(id, text); } catch (e) {}
   }
 
+  const currentInst = resolveInstitution(me);
   const savedCount = data.posts.filter((p) => p.savedBy.includes(me.email)).length;
-  const upcomingEvents = data.events.slice(0, 3);
 
   return (
-    <div>
-      <SectionHead eyebrow="Bulletin board" title="Home feed" />
-      <div className="cc-card" style={{ padding: "24px 26px", marginBottom: 16, background: "linear-gradient(135deg,#0F172A 0%,#1E3A8A 100%)", border: "none", position: "relative", overflow: "hidden" }}>
-        <div style={{ position: "absolute", right: -36, top: -36, width: 150, height: 150, borderRadius: "50%", background: "rgba(255,255,255,.06)" }} />
-        <div style={{ position: "absolute", right: 48, bottom: -46, width: 100, height: 100, borderRadius: "50%", background: "rgba(255,255,255,.05)" }} />
-        <div style={{ position: "relative" }}>
-          <div className="font-mono" style={{ fontSize: 10.5, color: "#93B4EF", textTransform: "uppercase", letterSpacing: ".14em", fontWeight: 600 }}>Welcome back</div>
-          <div className="font-display" style={{ color: "#fff", fontSize: 25, fontWeight: 800, marginTop: 6 }}>Good to see you, {me.name.split(" ")[0]}</div>
-          <p style={{ color: "rgba(255,255,255,.72)", fontSize: 13, marginTop: 6, maxWidth: 440 }}>Here's what's happening across {COLLEGE} today.</p>
-        </div>
-      </div>
-      <div className="cc-two-col">
-        <div>
-          <div className="cc-card" style={{ padding: 14, marginBottom: 16 }}>
-            <textarea className="cc-input" rows={2} placeholder="Share an update, achievement, or announcement…" value={draft} onChange={(e) => setDraft(e.target.value)} />
-            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
-              <button className="btn-cc-accent" onClick={addPost}>Publish</button>
+    <div className="space-y-6">
+      {/* Institutional Overview / Welcome Banner */}
+      <Card className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs relative overflow-hidden">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-5">
+          <div className="max-w-xl">
+            <div className="inline-flex items-center gap-2 rounded-md bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground mb-2.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <span>{currentInst.name} · Academic Session 2025–26</span>
+            </div>
+            <h2 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+              Welcome back, {me.name.split(" ")[0]}
+            </h2>
+            <p className="text-muted-foreground text-xs sm:text-sm mt-1 leading-relaxed max-w-lg">
+              Official institutional dispatches, academic notices, and placement opportunities across campus.
+            </p>
+
+            <div className="flex gap-2 flex-wrap mt-4">
+              <Button
+                variant="default"
+                size="sm"
+                className="h-8 rounded-lg text-xs font-semibold gap-1.5"
+                onClick={() => onNavigate("events")}
+              >
+                <Calendar size={13} />
+                <span>Campus Calendar</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 rounded-lg text-xs font-semibold gap-1.5"
+                onClick={() => onNavigate("placement")}
+              >
+                <Briefcase size={13} />
+                <span>Active Drives ({data.jobs.length})</span>
+              </Button>
             </div>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+
+          <div className="flex md:flex-col gap-2.5 flex-wrap flex-none">
+            <div className="bg-muted/40 border border-border rounded-lg px-3.5 py-2.5 min-w-[140px]">
+              <div className="text-[11px] text-muted-foreground font-medium">Campus Events</div>
+              <div className="text-lg font-bold text-foreground mt-0.5">{data.events.length} <span className="text-xs text-muted-foreground font-normal">Active</span></div>
+            </div>
+            <div className="bg-muted/40 border border-border rounded-lg px-3.5 py-2.5 min-w-[140px]">
+              <div className="text-[11px] text-muted-foreground font-medium">Placement Rate</div>
+              <div className="text-lg font-bold text-primary mt-0.5">94.2% <span className="text-xs text-muted-foreground font-normal">Registered</span></div>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* Main Grid: Feed + Right Rail */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_310px] gap-6 items-start">
+        <div className="space-y-4">
+          {/* Post Composer */}
+          <Card className="border border-border bg-card p-4 rounded-xl shadow-xs">
+            <div className="flex gap-3">
+              <CcAvatar name={me.name} size={36} role={me.role} />
+              <div className="flex-1">
+                <textarea
+                  className="cc-textarea resize-none min-h-[64px] text-xs sm:text-sm"
+                  rows={2}
+                  placeholder={`Share an announcement, academic update, or query with ${currentInst.shortName}…`}
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                />
+
+                <div className="flex items-center justify-between gap-2 mt-3 flex-wrap">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-[11px] font-medium text-muted-foreground mr-1">Category:</span>
+                    {["General", "Announcement", "Project Update", "Event"].map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setSelectedTag(t)}
+                        className={cn(
+                          "px-2.5 py-0.5 rounded-md text-xs font-medium transition-colors border",
+                          selectedTag === t
+                            ? "bg-primary text-primary-foreground border-primary"
+                            : "bg-muted/40 text-muted-foreground border-border hover:bg-muted"
+                        )}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+
+                  <Button
+                    variant="default"
+                    size="sm"
+                    className="h-8 rounded-lg px-3 text-xs font-semibold gap-1.5"
+                    onClick={addPost}
+                  >
+                    <span>Publish</span>
+                    <Send size={12} />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          {/* Feed Stream */}
+          <div className="space-y-4">
             {data.posts.map((p) => {
               const liked = p.likedBy.includes(me.email);
               const saved = p.savedBy.includes(me.email);
               const open = !!openComments[p.id];
-              const stripe = (ROLE_META[p.role] || ROLE_META.student).color;
-              return (
-                <div key={p.id} className="cc-card pin cc-rise" style={{ padding: 16, "--stripe": stripe }}>
-                  <div style={{ display: "flex", gap: 12 }}>
-                    <Avatar name={p.authorName} size={42} />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                        <span style={{ fontWeight: 700, fontSize: 13.5 }}>{p.authorName}</span>
-                        <RoleBadge role={p.role} />
-                        <span style={{ fontSize: 11.5, color: "var(--slate)" }}>· {p.dept} · {p.time}</span>
+
+              // TYPE 1: Official Department Memo / Circular
+              if (p.tag === "Announcement" || p.role === "faculty") {
+                return (
+                  <Card key={p.id} className="rounded-xl border border-border bg-card p-4 sm:p-5 shadow-xs space-y-3">
+                    <div className="flex items-center justify-between pb-2.5 border-b border-border/80 text-xs">
+                      <div className="flex items-center gap-2 text-foreground font-semibold">
+                        <FileText size={14} className="text-primary" />
+                        <span>{currentInst.shortName} · Departmental Notice</span>
                       </div>
-                      <div style={{ marginTop: 6 }}><TagChip label={p.tag} /></div>
-                      <p style={{ fontSize: 13.5, marginTop: 8, lineHeight: 1.55 }}>{p.text}</p>
-                      <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 8, paddingTop: 10, borderTop: "1px solid var(--line)" }}>
-                        <button className="cc-like-btn" onClick={() => toggleLike(p.id)} style={{ background: "none", border: "1px solid transparent", borderRadius: 6, padding: "3px 8px", display: "flex", alignItems: "center", gap: 5, fontSize: 12.5, fontWeight: 600, color: liked ? "var(--marigold-d)" : "var(--slate)" }}>
-                        <Heart size={15} fill={liked ? "currentColor" : "none"} /> {p.likedBy.length}
+                      <span className="text-[11px] bg-muted text-muted-foreground px-2 py-0.5 rounded font-mono">
+                        {p.refCode || `REF: ${currentInst.shortName}/ACAD/2026`}
+                      </span>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
+                        <div className="flex items-center gap-2.5">
+                          <CcAvatar name={p.authorName} size={36} role={p.role} />
+                          <div>
+                            <div className="font-semibold text-xs sm:text-sm text-foreground">{p.authorName}</div>
+                            <div className="text-[11px] text-muted-foreground">{p.dept} · {p.time}</div>
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded">
+                          Acknowledgment Requested
+                        </span>
+                      </div>
+
+                      <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed mt-2.5 bg-muted/30 p-3 rounded-lg border border-border/60">
+                        {p.text}
+                      </p>
+
+                      <div className="flex items-center justify-between gap-4 mt-3 pt-2.5 border-t border-border/60 text-xs">
+                        <button
+                          className={cn("cc-like-btn", liked ? "text-primary bg-primary/10 font-semibold" : "text-muted-foreground")}
+                          onClick={() => toggleLike(p.id)}
+                        >
+                          <CheckCheck size={14} />
+                          <span>Acknowledged ({p.likedBy.length})</span>
                         </button>
-                        <button onClick={() => setOpenComments((o) => ({ ...o, [p.id]: !o[p.id] }))} style={{ background: "none", border: 0, display: "flex", alignItems: "center", gap: 5, fontSize: 12.5, fontWeight: 600, color: "var(--slate)" }}>
-                          <MessageCircle size={15} /> {p.comments.length}
+                        <button
+                          className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+                          onClick={() => setOpenComments((o) => ({ ...o, [p.id]: !o[p.id] }))}
+                        >
+                          <MessageCircle size={14} />
+                          <span>Queries ({p.comments.length})</span>
                         </button>
-                        <button onClick={() => toggleSave(p.id)} style={{ marginLeft: "auto", background: "none", border: 0, display: "flex", alignItems: "center", gap: 5, fontSize: 12.5, fontWeight: 600, color: saved ? "var(--marigold-d)" : "var(--slate)" }}>
-                          <Bookmark size={15} fill={saved ? "currentColor" : "none"} />
+                        <button
+                          className={cn("ml-auto flex items-center gap-1 text-xs font-medium", saved ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+                          onClick={() => toggleSave(p.id)}
+                        >
+                          <Bookmark size={14} fill={saved ? "currentColor" : "none"} />
+                          <span className="hidden sm:inline">Save</span>
                         </button>
                       </div>
+
                       {open && (
-                        <div style={{ marginTop: 10 }} className="cc-rise">
+                        <div className="mt-3 pt-3 border-t border-border/60 space-y-2">
                           {p.comments.map((c, i) => (
-                            <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}>
-                              <div style={{ width: 22, height: 22, borderRadius: 6, background: avatarColor(c.a), color: "#fff", fontSize: 10, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>{initials(c.a)}</div>
-                              <div style={{ fontSize: 12.5, background: "var(--chalk-2)", borderRadius: 8, padding: "6px 10px", flex: 1 }}><b>{c.a}</b> {c.t}</div>
+                            <div key={i} className="flex gap-2 items-start text-xs bg-muted/40 p-2 rounded-lg">
+                              <span className="font-semibold text-foreground">{c.a}:</span>
+                              <span className="text-foreground/90">{c.t}</span>
                             </div>
                           ))}
-                          <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
-                            <input className="cc-input" style={{ padding: "6px 10px" }} placeholder="Write a comment…" value={commentDraft[p.id] || ""} onChange={(e) => setCommentDraft((c) => ({ ...c, [p.id]: e.target.value }))} onKeyDown={(e) => e.key === "Enter" && addComment(p.id)} />
-                            <button className="btn-cc-ghost" style={{ padding: "6px 12px" }} onClick={() => addComment(p.id)}><Send size={13} /></button>
+                          <div className="flex gap-2">
+                            <Input
+                              className="h-8 text-xs rounded-lg"
+                              placeholder="Submit a question regarding this notice…"
+                              value={commentDraft[p.id] || ""}
+                              onChange={(e) => setCommentDraft((c) => ({ ...c, [p.id]: e.target.value }))}
+                              onKeyDown={(e) => e.key === "Enter" && addComment(p.id)}
+                            />
+                            <Button size="sm" className="h-8 rounded-lg text-xs font-semibold" onClick={() => addComment(p.id)}>
+                              Ask
+                            </Button>
                           </div>
                         </div>
                       )}
                     </div>
+                  </Card>
+                );
+              }
+
+              // TYPE 2: Placement Drive Opportunity Spotlight
+              if (p.tag === "Placement" || p.role === "placement") {
+                return (
+                  <Card key={p.id} className="rounded-xl border border-border bg-card p-4 sm:p-5 shadow-xs">
+                    <div className="flex justify-between items-start gap-3">
+                      <div className="flex gap-3 items-start">
+                        <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center font-bold text-primary text-sm flex-none">
+                          {p.company ? p.company[0] : "P"}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-semibold text-xs sm:text-sm text-foreground">{p.authorName}</span>
+                            <Badge variant="placement" className="text-[10px]">T&P Drive</Badge>
+                          </div>
+                          <div className="text-[11px] text-muted-foreground mt-0.5">{p.dept} · {p.time}</div>
+                        </div>
+                      </div>
+
+                      <div className="text-right">
+                        <span className="text-[10px] uppercase text-muted-foreground block font-medium">Package</span>
+                        <span className="font-bold text-xs sm:text-sm text-foreground">
+                          {p.ctc || "₹4.5 – ₹7 LPA"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 p-3 rounded-lg bg-muted/30 border border-border/60">
+                      <div className="text-xs font-semibold text-foreground mb-1">{p.driveRole || "Campus Recruitment Drive"}</div>
+                      <p className="text-xs text-muted-foreground leading-relaxed">{p.text}</p>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 mt-3.5 pt-2.5 border-t border-border/60">
+                      <div className="flex items-center gap-3">
+                        <button
+                          className={cn("cc-like-btn", liked ? "text-primary bg-primary/10 font-semibold" : "text-muted-foreground")}
+                          onClick={() => toggleLike(p.id)}
+                        >
+                          <Heart size={14} fill={liked ? "currentColor" : "none"} />
+                          <span>{p.likedBy.length}</span>
+                        </button>
+                        <button
+                          className="text-xs text-muted-foreground hover:text-foreground font-medium"
+                          onClick={() => setOpenComments((o) => ({ ...o, [p.id]: !o[p.id] }))}
+                        >
+                          {p.comments.length} Comments
+                        </button>
+                      </div>
+
+                      <Button
+                        variant="default"
+                        size="sm"
+                        className="h-8 rounded-lg text-xs font-semibold gap-1.5"
+                        onClick={() => onNavigate("placement")}
+                      >
+                        <span>Apply via Placement Hub</span>
+                        <ArrowRight size={13} />
+                      </Button>
+                    </div>
+                  </Card>
+                );
+              }
+
+              // TYPE 3: Engineering Build / Project Log
+              if (p.tag === "Project Update") {
+                return (
+                  <Card key={p.id} className="rounded-xl border border-border bg-card p-4 sm:p-5 shadow-xs space-y-3">
+                    <div className="flex justify-between items-center">
+                      <div className="flex items-center gap-2.5">
+                        <CcAvatar name={p.authorName} size={32} role="student" />
+                        <div>
+                          <div className="font-semibold text-xs text-foreground">{p.authorName}</div>
+                          <div className="text-[11px] text-muted-foreground">{p.dept} · {p.time}</div>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground bg-muted px-2 py-0.5 rounded font-mono">
+                        <Terminal size={11} />
+                        <span>{p.commitRef || "build: v2.4-active"}</span>
+                      </span>
+                    </div>
+
+                    <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed">{p.text}</p>
+
+                    {p.stack && (
+                      <div className="flex gap-1.5 flex-wrap pt-2 border-t border-border/60">
+                        {p.stack.map((s) => (
+                          <span key={s} className="font-mono text-[10px] bg-muted px-2 py-0.5 rounded text-muted-foreground border border-border/60">
+                            {s}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between pt-2 border-t border-border/60 text-xs">
+                      <button
+                        className={cn("cc-like-btn", liked ? "text-primary bg-primary/10 font-semibold" : "text-muted-foreground")}
+                        onClick={() => toggleLike(p.id)}
+                      >
+                        <Heart size={14} fill={liked ? "currentColor" : "none"} />
+                        <span>{p.likedBy.length} Starred</span>
+                      </button>
+                      <button
+                        className="text-xs text-muted-foreground hover:text-foreground font-medium"
+                        onClick={() => setOpenComments((o) => ({ ...o, [p.id]: !o[p.id] }))}
+                      >
+                        {p.comments.length} Reviews
+                      </button>
+                    </div>
+                  </Card>
+                );
+              }
+
+              // TYPE 4: Standard Campus Update / Event
+              return (
+                <Card key={p.id} className="rounded-xl border border-border bg-card p-4 sm:p-5 shadow-xs">
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="flex gap-3 items-center">
+                      <CcAvatar name={p.authorName} size={36} role={p.role} />
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-xs sm:text-sm text-foreground">{p.authorName}</span>
+                          <RoleBadge role={p.role} />
+                        </div>
+                        <div className="text-[11px] text-muted-foreground">{p.dept} · {p.time}</div>
+                      </div>
+                    </div>
+                    <Badge variant="outline" className="text-[10px]">{p.tag}</Badge>
                   </div>
-                </div>
+
+                  <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed mt-3">{p.text}</p>
+
+                  <div className="flex items-center justify-between gap-3 mt-3 pt-2.5 border-t border-border/60 text-xs">
+                    <button
+                      className={cn("cc-like-btn", liked ? "text-primary bg-primary/10 font-semibold" : "text-muted-foreground")}
+                      onClick={() => toggleLike(p.id)}
+                    >
+                      <Heart size={14} fill={liked ? "currentColor" : "none"} />
+                      <span>{p.likedBy.length}</span>
+                    </button>
+                    <button
+                      className="text-muted-foreground hover:text-foreground font-medium"
+                      onClick={() => setOpenComments((o) => ({ ...o, [p.id]: !o[p.id] }))}
+                    >
+                      {p.comments.length} Comments
+                    </button>
+                    <button
+                      className={cn("ml-auto flex items-center gap-1", saved ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+                      onClick={() => toggleSave(p.id)}
+                    >
+                      <Bookmark size={14} fill={saved ? "currentColor" : "none"} />
+                    </button>
+                  </div>
+                </Card>
               );
             })}
           </div>
         </div>
 
-        <div className="cc-rail">
-          <div className="cc-card cc-rail-card">
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <Avatar name={me.name} size={40} />
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: 13.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{me.name}</div>
-                <div className="font-mono" style={{ fontSize: 10.5, color: "var(--slate)" }}>#{me.roll} · {me.dept}</div>
-              </div>
+        {/* Right Rail */}
+        <div className="space-y-4 sticky top-[72px] hidden lg:block">
+          {/* Institutional Pass */}
+          <Card className="rounded-xl border border-border shadow-xs overflow-hidden bg-card">
+            <div className="h-9 bg-muted/60 border-b border-border px-3.5 flex justify-between items-center text-xs">
+              <span className="font-semibold text-foreground text-[11px] tracking-wide">
+                {currentInst.shortName} Institutional ID
+              </span>
+              <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Active
+              </span>
             </div>
-            <button className="btn-cc-ghost" style={{ width: "100%", marginTop: 12 }} onClick={() => onNavigate && onNavigate("profile")}>View profile</button>
-          </div>
-
-          <div className="cc-card cc-rail-card">
-            <div className="cc-rail-title">Your activity</div>
-            <div className="cc-rail-row"><span>Saved posts</span><span className="font-mono" style={{ fontWeight: 700 }}>{savedCount}</span></div>
-            <div className="cc-rail-row"><span>Event registrations</span><span className="font-mono" style={{ fontWeight: 700 }}>{data.myEventIds.length}</span></div>
-            <div className="cc-rail-row"><span>Job applications</span><span className="font-mono" style={{ fontWeight: 700 }}>{data.myApplications.length}</span></div>
-          </div>
-
-          <div className="cc-card cc-rail-card">
-            <div className="cc-rail-title">Upcoming events</div>
-            {upcomingEvents.map((ev) => (
-              <div key={ev.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
-                <div style={{ fontWeight: 600, fontSize: 12.5 }}>{ev.title}</div>
-                <div style={{ fontSize: 11, color: "var(--slate)", marginTop: 2 }}>{ev.date} · {ev.venue}</div>
+            <CardContent className="p-3.5">
+              <div className="flex items-center gap-3">
+                <CcAvatar name={me.name} size={40} role={me.role} />
+                <div className="min-w-0">
+                  <div className="font-semibold text-xs sm:text-sm text-foreground truncate">{me.name}</div>
+                  <div className="text-[11px] text-muted-foreground">ID: #{me.roll}</div>
+                  <div className="text-[11px] text-muted-foreground truncate">{me.dept}</div>
+                </div>
               </div>
-            ))}
-            <button className="btn-cc-ghost" style={{ width: "100%", marginTop: 10 }} onClick={() => onNavigate && onNavigate("events")}>View all events</button>
-          </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full mt-3 h-8 rounded-lg text-xs font-medium"
+                onClick={() => onNavigate("profile")}
+              >
+                View Profile Details
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Quick Shortcuts */}
+          <Card className="rounded-xl border border-border shadow-xs p-3.5 space-y-2">
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+              Campus Shortcuts
+            </div>
+            <div className="space-y-1 text-xs">
+              <button
+                className="w-full text-left p-2 rounded-lg hover:bg-muted/60 transition-colors flex justify-between items-center"
+                onClick={() => onNavigate("placement")}
+              >
+                <span className="text-foreground">Placement Drives</span>
+                <span className="font-medium text-[11px] text-primary">{data.jobs.length} open</span>
+              </button>
+              <button
+                className="w-full text-left p-2 rounded-lg hover:bg-muted/60 transition-colors flex justify-between items-center"
+                onClick={() => onNavigate("events")}
+              >
+                <span className="text-foreground">Calendar Registrations</span>
+                <span className="font-medium text-[11px] text-primary">{data.myEventIds.length} pass</span>
+              </button>
+              <button
+                className="w-full text-left p-2 rounded-lg hover:bg-muted/60 transition-colors flex justify-between items-center"
+                onClick={() => onNavigate("market")}
+              >
+                <span className="text-foreground">Student Marketplace</span>
+                <span className="font-medium text-[11px] text-muted-foreground">{data.market.length} items</span>
+              </button>
+            </div>
+          </Card>
         </div>
       </div>
     </div>
   );
 }
 
-/* -------------------------------- Explore ---------------------------------- */
+/* ----------------------------- 2. Campus Directory ---------------------------- */
 
-function ExplorePeople() {
+function ExplorePeople({ onNavigate }) {
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState(null);
-  const people = SEED_SKILL_STUDENTS.filter((s) => s.name.toLowerCase().includes(q.toLowerCase()));
+  const people = SEED_SKILL_STUDENTS.filter(
+    (s) =>
+      s.name.toLowerCase().includes(q.toLowerCase()) ||
+      s.skills.some((sk) => sk.toLowerCase().includes(q.toLowerCase()))
+  );
   const selectedProjects = selected ? SEED_PROJECTS.filter((p) => p.owner === selected.name) : [];
 
   return (
-    <div>
-      <SectionHead eyebrow="Student directory" title="Explore people" sub="Find students, faculty and clubs across campus." />
-      <div style={{ position: "relative", maxWidth: 340, marginBottom: 16 }}>
-        <SearchIcon size={15} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--slate)" }} />
-        <input className="cc-input" style={{ paddingLeft: 34 }} placeholder="Search by name…" value={q} onChange={(e) => setQ(e.target.value)} />
+    <div className="space-y-6">
+      <SectionHead
+        eyebrow="Institutional Directory"
+        title="Campus Directory"
+        sub="Search verified profiles, research leads, student developers, and coordinators across Thakur College."
+        action={
+          selected && (
+            <Button variant="outline" size="sm" className="rounded-xl" onClick={() => setSelected(null)}>
+              ← Back to directory
+            </Button>
+          )
+        }
+      />
+
+      <div className="relative max-w-md">
+        <SearchIcon size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          className="pl-10 h-11 rounded-xl text-sm"
+          placeholder="Search by student name or technology (e.g. Java, Docker)…"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
       </div>
 
       {selected && (
-        <div className="cc-card" style={{ padding: 18, marginBottom: 18, borderLeft: "3px solid var(--marigold)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-            <div style={{ display: "flex", gap: 12, alignItems: "center", minWidth: 0 }}>
-              <Avatar name={selected.name} size={54} />
-              <div style={{ minWidth: 0 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontWeight: 700, fontSize: 16 }}>
+        <Card className="cc-rise border-2 border-primary/30 rounded-2xl shadow-lg p-6 bg-card">
+          <div className="flex justify-between items-start gap-4 flex-wrap">
+            <div className="flex gap-4 items-center">
+              <CcAvatar name={selected.name} size={60} role="student" />
+              <div>
+                <div className="flex items-center gap-2 font-display font-bold text-xl text-foreground">
                   {selected.name}
-                  {selected.verified && <span className="cc-chip" style={{ borderColor: "var(--teal)", color: "var(--teal)", background: "var(--surface)" }}><CheckCircle2 size={11} /> Verified</span>}
+                  {selected.verified && (
+                    <Badge variant="success" className="text-[10px] gap-1">
+                      <CheckCircle2 size={11} /> Verified Student
+                    </Badge>
+                  )}
                 </div>
-                <div className="font-mono" style={{ fontSize: 11, color: "var(--slate)", marginTop: 4 }}>
-                  #{selected.roll} · {selected.dept}
+                <div className="font-mono text-xs text-muted-foreground mt-0.5">
+                  Roll #{selected.roll} · {selected.dept}
                 </div>
-                <div className="font-mono" style={{ fontSize: 11, color: "var(--slate)", marginTop: 3 }}>
-                  {selected.email}
-                </div>
+                <div className="font-mono text-xs text-primary mt-0.5">{selected.email}</div>
               </div>
             </div>
-            <button className="btn-cc-ghost" style={{ minWidth: 130 }} onClick={() => setSelected(null)}>Back to directory</button>
+            <Button variant="outline" size="sm" className="rounded-xl" onClick={() => setSelected(null)}>
+              Close
+            </Button>
           </div>
 
-          <p style={{ marginTop: 16, lineHeight: 1.6, color: "var(--ink-2)" }}>{selected.bio}</p>
+          <p className="mt-4 text-sm leading-relaxed text-foreground bg-muted/30 p-3.5 rounded-xl border border-border/60">
+            {selected.bio}
+          </p>
 
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 14 }}>
-            {selected.skills.map((sk) => <span key={sk} className="cc-chip">{sk}</span>)}
-          </div>
-
-          <div style={{ marginTop: 20 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <div style={{ fontWeight: 700 }}>Projects by {selected.name}</div>
-              <span className="cc-chip" style={{ borderColor: "var(--marigold)", color: "var(--marigold)", background: "var(--surface)" }}>{selectedProjects.length} items</span>
+          <div className="mt-4">
+            <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">
+              Verified Technical Competencies:
             </div>
+            <div className="flex gap-1.5 flex-wrap">
+              {selected.skills.map((sk) => (
+                <Badge key={sk} variant="outline" className="text-xs px-2.5 py-1 rounded-lg">
+                  {sk}
+                </Badge>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-6 pt-5 border-t border-border">
+            <div className="font-display font-bold text-sm mb-3">Projects by {selected.name}</div>
             {selectedProjects.length > 0 ? (
-              <div style={{ display: "grid", gap: 12 }}>
-                {selectedProjects.map((p) => (
-                  <div key={p.id} className="cc-card" style={{ padding: 14, border: "1px solid var(--line)" }}>
-                    <div style={{ fontWeight: 700, marginBottom: 6 }}>{p.title}</div>
-                    <div style={{ fontSize: 12, color: "var(--slate)", marginBottom: 8 }}>{p.desc}</div>
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
-                      <span className="cc-chip">Members: {p.members}/{p.seats}</span>
-                      <span className="cc-chip">Needs: {p.need.join(", ")}</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {selectedProjects.map((pr) => (
+                  <Card key={pr.id} className="p-3.5 rounded-xl border border-border/80">
+                    <div className="font-bold text-sm text-foreground">{pr.title}</div>
+                    <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{pr.desc}</p>
+                    <div className="flex gap-1.5 flex-wrap mt-2">
+                      {pr.need.map((n) => (
+                        <span key={n} className="font-mono text-[10px] bg-muted px-1.5 py-0.5 rounded text-muted-foreground">
+                          {n}
+                        </span>
+                      ))}
                     </div>
-                  </div>
+                  </Card>
                 ))}
               </div>
             ) : (
-              <Empty>This person hasn’t shared any projects yet.</Empty>
+              <Empty title="No public projects">No active projects listed in dossier yet.</Empty>
             )}
           </div>
-        </div>
+        </Card>
       )}
 
-      <div className="cc-grid-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {people.map((s) => (
-          <div key={s.roll} className="cc-card cc-rise" style={{ padding: 14, display: "flex", gap: 12, alignItems: "center", cursor: "pointer" }} onClick={() => setSelected(s)}>
-            <Avatar name={s.name} size={42} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 700, fontSize: 13.5, display: "flex", alignItems: "center", gap: 5 }}>{s.name} {s.verified && <CheckCircle2 size={14} color="var(--teal)" />}</div>
-              <div className="font-mono" style={{ fontSize: 11, color: "var(--slate)" }}>#{s.roll} · {s.projects} projects</div>
-              <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 6 }}>{s.skills.map((sk) => <span key={sk} className="cc-chip">{sk}</span>)}</div>
+          <Card
+            key={s.roll}
+            className="cc-hover-card p-4 rounded-2xl cursor-pointer flex gap-3.5 items-start"
+            onClick={() => setSelected(s)}
+          >
+            <CcAvatar name={s.name} size={46} role="student" />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5 font-display font-bold text-sm text-foreground truncate">
+                {s.name}
+                {s.verified && <CheckCircle2 size={13} className="text-emerald-500 flex-none" />}
+              </div>
+              <div className="font-mono text-[11px] text-muted-foreground mt-0.5">
+                #{s.roll} · {s.dept}
+              </div>
+              <div className="flex gap-1 flex-wrap mt-2.5">
+                {s.skills.slice(0, 3).map((sk) => (
+                  <Badge key={sk} variant="outline" className="text-[10px] px-1.5 py-0">
+                    {sk}
+                  </Badge>
+                ))}
+                {s.skills.length > 3 && (
+                  <span className="text-[10px] text-muted-foreground font-mono self-center">
+                    +{s.skills.length - 3}
+                  </span>
+                )}
+              </div>
             </div>
-          </div>
+          </Card>
         ))}
-        {people.length === 0 && <Empty>No one matches "{q}".</Empty>}
       </div>
     </div>
   );
 }
 
-/* -------------------------------- Events ------------------------------------ */
+/* --------------------------------- 3. Campus Events ------------------------------ */
 
 function EventsView({ me, data, persistData, toast }) {
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ title: "", host: me?.name || "Campus Club", date: "25 Oct 2026", time: "10:00 AM", venue: "Auditorium", cap: 100, fee: "Free", desc: "", tags: "Workshop" });
+  const [filterTag, setFilterTag] = useState("All");
+  const [form, setForm] = useState({
+    title: "",
+    host: me?.name || "Technical Council",
+    date: "25 Oct 2026",
+    time: "10:00 AM",
+    venue: "Seminar Hall 2",
+    cap: 100,
+    fee: "Free",
+    desc: "",
+    tags: "Workshop",
+  });
 
   async function createEvent(e) {
     e.preventDefault();
@@ -1120,9 +2208,7 @@ function EventsView({ me, data, persistData, toast }) {
     };
     persistData((d) => ({ ...d, events: [newEvent, ...d.events] }));
     setShowForm(false);
-    setForm({ title: "", host: me?.name || "Campus Club", date: "25 Oct 2026", time: "10:00 AM", venue: "Auditorium", cap: 100, fee: "Free", desc: "", tags: "Workshop" });
-    toast("Event created successfully");
-
+    toast("Event scheduled on campus calendar");
     try {
       const res = await apiCreateEvent({
         title: newEvent.title,
@@ -1136,7 +2222,10 @@ function EventsView({ me, data, persistData, toast }) {
         tags: newEvent.tags,
       });
       if (res?.success && res.data) {
-        persistData((d) => ({ ...d, events: d.events.map((ev) => (ev.id === localId ? { ...ev, id: res.data._id || res.data.id } : ev)) }));
+        persistData((d) => ({
+          ...d,
+          events: d.events.map((ev) => (ev.id === localId ? { ...ev, id: res.data._id || res.data.id } : ev)),
+        }));
       }
     } catch (err) {}
   }
@@ -1146,79 +2235,169 @@ function EventsView({ me, data, persistData, toast }) {
     persistData((d) => ({
       ...d,
       myEventIds: registered ? d.myEventIds.filter((id) => id !== ev.id) : [...d.myEventIds, ev.id],
-      events: d.events.map((e) => (e.id === ev.id ? { ...e, registered: e.registered + (registered ? -1 : 1) } : e)),
+      events: d.events.map((e) =>
+        e.id === ev.id ? { ...e, registered: e.registered + (registered ? -1 : 1) } : e
+      ),
     }));
-    toast(registered ? `Unregistered from ${ev.title}` : `Registered for ${ev.title}`);
+    toast(registered ? `Withdrew from ${ev.title}` : `RSVP confirmed for ${ev.title}`);
     if (!registered) {
-      try {
-        await apiRegisterEvent(ev.id || ev._id);
-      } catch (err) {}
+      try { await apiRegisterEvent(ev.id || ev._id); } catch (err) {}
     }
   }
 
+  const filtered = filterTag === "All"
+    ? data.events
+    : data.events.filter((e) => (e.tags || []).some((t) => t.toLowerCase() === filterTag.toLowerCase()));
+
   return (
-    <div>
+    <div className="space-y-6">
       <SectionHead
-        eyebrow="Campus calendar"
-        title="Events"
-        sub="Workshops, tournaments and talks happening on campus."
-        action={<button className="btn-cc-accent" onClick={() => setShowForm((s) => !s)}>{showForm ? "Cancel" : "+ New event"}</button>}
+        eyebrow="Campus Schedule"
+        title="Campus Events & Symposia"
+        sub="Workshops, national hackathons, cultural festivals, and placement talks at Thakur College."
+        action={
+          <Button
+            variant="default"
+            size="sm"
+            className="rounded-xl font-bold gap-1.5"
+            onClick={() => setShowForm((s) => !s)}
+          >
+            {showForm ? <X size={14} /> : <Plus size={14} />}
+            <span>{showForm ? "Cancel" : "Post Event"}</span>
+          </Button>
+        }
       />
 
+      <div className="flex gap-2 flex-wrap">
+        {["All", "Technical", "Workshop", "Placement", "Online"].map((tag) => (
+          <button
+            key={tag}
+            type="button"
+            onClick={() => setFilterTag(tag)}
+            className={cn(
+              "px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all border",
+              filterTag === tag
+                ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                : "bg-card text-muted-foreground border-border hover:bg-muted"
+            )}
+          >
+            {tag}
+          </button>
+        ))}
+      </div>
+
       {showForm && (
-        <form onSubmit={createEvent} className="cc-card cc-rise" style={{ padding: 16, marginBottom: 18 }}>
-          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12 }}>Create New Campus Event</div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
-            <input required className="cc-input" placeholder="Event Title" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
-            <input required className="cc-input" placeholder="Host / Organizing Club" value={form.host} onChange={(e) => setForm((f) => ({ ...f, host: e.target.value }))} />
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 10 }}>
-            <input required className="cc-input" placeholder="Date (e.g. 25 Oct 2026)" value={form.date} onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))} />
-            <input required className="cc-input" placeholder="Time (e.g. 10:00 AM)" value={form.time} onChange={(e) => setForm((f) => ({ ...f, time: e.target.value }))} />
-            <input required className="cc-input" placeholder="Venue (e.g. Main Auditorium)" value={form.venue} onChange={(e) => setForm((f) => ({ ...f, venue: e.target.value }))} />
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 2fr", gap: 10, marginBottom: 10 }}>
-            <input type="number" min={1} className="cc-input" placeholder="Capacity (e.g. 100)" value={form.cap} onChange={(e) => setForm((f) => ({ ...f, cap: e.target.value }))} />
-            <input className="cc-input" placeholder="Fee (e.g. Free or ₹100)" value={form.fee} onChange={(e) => setForm((f) => ({ ...f, fee: e.target.value }))} />
-            <input className="cc-input" placeholder="Tags (comma separated)" value={form.tags} onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))} />
-          </div>
-          <textarea required className="cc-input" rows={2} style={{ marginBottom: 12 }} placeholder="Event description & details…" value={form.desc} onChange={(e) => setForm((f) => ({ ...f, desc: e.target.value }))} />
-          <button className="btn-cc-primary">Publish event</button>
-        </form>
+        <Card className="cc-rise p-6 rounded-2xl border-2 border-primary/30 shadow-lg bg-card">
+          <form onSubmit={createEvent} className="space-y-4">
+            <div className="font-display font-bold text-lg text-foreground">Schedule New Campus Event</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input required placeholder="Event Title" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
+              <Input required placeholder="Host / Organizing Body" value={form.host} onChange={(e) => setForm((f) => ({ ...f, host: e.target.value }))} />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Input required placeholder="Date (e.g. 25 Oct 2026)" value={form.date} onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))} />
+              <Input required placeholder="Time (e.g. 10:00 AM)" value={form.time} onChange={(e) => setForm((f) => ({ ...f, time: e.target.value }))} />
+              <Input required placeholder="Venue (e.g. Seminar Hall 2)" value={form.venue} onChange={(e) => setForm((f) => ({ ...f, venue: e.target.value }))} />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Input type="number" min={1} placeholder="Capacity limit" value={form.cap} onChange={(e) => setForm((f) => ({ ...f, cap: e.target.value }))} />
+              <Input placeholder="Fee (e.g. Free or ₹100)" value={form.fee} onChange={(e) => setForm((f) => ({ ...f, fee: e.target.value }))} />
+              <Input placeholder="Tags (comma separated)" value={form.tags} onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))} />
+            </div>
+            <textarea
+              required
+              className="cc-textarea"
+              placeholder="Event description, agenda and prerequisites…"
+              value={form.desc}
+              onChange={(e) => setForm((f) => ({ ...f, desc: e.target.value }))}
+            />
+            <Button type="submit" className="rounded-xl font-bold">
+              Publish Event to Campus Calendar
+            </Button>
+          </form>
+        </Card>
       )}
 
-      <div className="cc-grid-2">
-        {data.events.map((ev) => {
+      {/* Ticket-Inspired Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {filtered.map((ev) => {
           const registered = data.myEventIds.includes(ev.id);
           const full = ev.registered >= ev.cap;
           const pct = Math.round((ev.registered / (ev.cap || 1)) * 100);
           const tags = ev.tags || [];
-          const stripe = tags.includes("Placement") ? "var(--coral)" : tags.includes("Workshop") ? "var(--violet)" : tags.includes("Online") || tags.includes("Talk") ? "var(--teal)" : "var(--marigold)";
+
           return (
-            <div key={ev.id} className="cc-card pin" style={{ padding: 14, position: "relative", "--stripe": stripe }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: 15 }} className="font-display">{ev.title}</div>
-                  <div style={{ fontSize: 11.5, color: "var(--slate)", marginTop: 2 }}>{ev.host} · {ev.date} · {ev.time}</div>
+            <Card
+              key={ev.id}
+              className="rounded-2xl border border-border/80 shadow-sm hover:shadow-lg transition-all duration-200 overflow-hidden flex flex-col justify-between"
+            >
+              <div className="p-5">
+                <div className="flex justify-between items-start gap-3">
+                  <div className="flex gap-3 items-center">
+                    <div className="w-12 h-13 rounded-xl bg-primary/10 border border-primary/20 flex flex-col items-center justify-center flex-none text-primary">
+                      <span className="font-mono text-[9px] uppercase font-bold tracking-widest">
+                        {ev.date.split(" ")[1] || "OCT"}
+                      </span>
+                      <span className="font-display font-black text-lg leading-none">
+                        {ev.date.split(" ")[0] || "25"}
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="font-display font-bold text-base text-foreground leading-snug">
+                        {ev.title}
+                      </h3>
+                      <div className="text-xs text-muted-foreground mt-0.5">
+                        Hosted by <span className="font-semibold text-foreground/80">{ev.host}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-full bg-muted border border-border text-foreground flex-none">
+                    {ev.fee}
+                  </span>
                 </div>
-                <span className="font-mono" style={{ fontSize: 12 }}>{ev.fee}</span>
+
+                <p className="text-xs text-muted-foreground mt-3 leading-relaxed">
+                  {ev.desc}
+                </p>
+
+                <div className="flex items-center gap-3 text-xs text-muted-foreground mt-3 font-medium flex-wrap">
+                  <span className="flex items-center gap-1"><MapPin size={12} className="text-primary" /> {ev.venue}</span>
+                  <span className="flex items-center gap-1"><Clock size={12} /> {ev.time}</span>
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-border/60">
+                  <div className="flex justify-between text-[11px] text-muted-foreground font-mono mb-1.5">
+                    <span>{ev.registered} of {ev.cap} registered</span>
+                    <span className="font-bold text-foreground">{pct}% full</span>
+                  </div>
+                  <ProgressBar value={pct} color={pct > 85 ? "hsl(38 92% 50%)" : undefined} />
+                </div>
+
+                <div className="flex gap-1.5 flex-wrap mt-3.5">
+                  {tags.map((t) => (
+                    <Badge key={t} variant="secondary" className="text-[10px] rounded-md">
+                      {t}
+                    </Badge>
+                  ))}
+                </div>
               </div>
-              <p style={{ fontSize: 12.5, marginTop: 8, lineHeight: 1.5 }}>{ev.desc}</p>
-              <div style={{ fontSize: 11.5, color: "var(--slate)", display: "flex", alignItems: "center", gap: 4, marginTop: 4 }}><MapPin size={12} /> {ev.venue}</div>
-              <div style={{ marginTop: 8 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--slate)", marginBottom: 4 }}><span>{ev.registered}/{ev.cap} registered</span><span>{pct}%</span></div>
-                <div className="cc-progress"><span style={{ width: pct + "%" }} /></div>
+
+              <div className="p-4 pt-3 bg-muted/20 cc-ticket-stub flex items-center justify-between">
+                <span className="text-[11px] text-muted-foreground font-mono">
+                  {registered ? "✓ Pass issued to your dossier" : full ? "Capacity reached" : "Open for registration"}
+                </span>
+                <Button
+                  disabled={!registered && full}
+                  variant={registered ? "destructive" : "default"}
+                  size="sm"
+                  className="rounded-xl text-xs font-bold px-4"
+                  onClick={() => toggleRegister(ev)}
+                >
+                  {registered ? "Cancel RSVP" : full ? "Waitlist" : "Register Now"}
+                </Button>
               </div>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>{tags.map((t) => <span key={t} className="cc-chip" style={{ borderColor: "var(--teal)", color: "var(--teal)", background: "var(--surface)" }}>{t}</span>)}</div>
-              <button
-                disabled={!registered && full}
-                className={registered ? "btn-cc-danger" : "btn-cc-accent"}
-                style={{ marginTop: 10, width: "100%" }}
-                onClick={() => toggleRegister(ev)}
-              >
-                {registered ? "Cancel registration" : full ? "Full" : "Register now"}
-              </button>
-            </div>
+            </Card>
           );
         })}
       </div>
@@ -1226,11 +2405,19 @@ function EventsView({ me, data, persistData, toast }) {
   );
 }
 
-/* ------------------------------- Placement ----------------------------------- */
+/* --------------------------------- 4. Placement Hub ------------------------------ */
 
 function PlacementView({ me, data, persistData, toast }) {
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ company: "", role: "", ctc: "", type: "Full-time", deadline: "28 Jul 2026", location: "On-Campus" });
+  const [form, setForm] = useState({
+    company: "",
+    role: "",
+    ctc: "",
+    type: "Full-time",
+    deadline: "28 Jul 2026",
+    location: "Mumbai / Hybrid",
+    criteria: "60%+ throughout",
+  });
 
   async function createJob(e) {
     e.preventDefault();
@@ -1244,12 +2431,12 @@ function PlacementView({ me, data, persistData, toast }) {
       type: form.type,
       deadline: form.deadline,
       applicants: 0,
+      location: form.location,
+      criteria: form.criteria,
     };
     persistData((d) => ({ ...d, jobs: [newJob, ...d.jobs] }));
     setShowForm(false);
-    setForm({ company: "", role: "", ctc: "", type: "Full-time", deadline: "28 Jul 2026", location: "On-Campus" });
-    toast("Job drive posted successfully");
-
+    toast("Placement drive posted to institutional board");
     try {
       const res = await apiCreateJob({
         company: newJob.company,
@@ -1260,166 +2447,245 @@ function PlacementView({ me, data, persistData, toast }) {
         location: form.location,
       });
       if (res?.success && res.data) {
-        persistData((d) => ({ ...d, jobs: d.jobs.map((j) => (j.id === localId ? { ...j, id: res.data._id || res.data.id } : j)) }));
+        persistData((d) => ({
+          ...d,
+          jobs: d.jobs.map((j) => (j.id === localId ? { ...j, id: res.data._id || res.data.id } : j)),
+        }));
       }
     } catch (err) {}
   }
 
   async function apply(job) {
     if (data.myApplications.includes(job.id)) return;
-    persistData((d) => ({ ...d, myApplications: [...d.myApplications, job.id], jobs: d.jobs.map((j) => (j.id === job.id ? { ...j, applicants: j.applicants + 1 } : j)) }));
-    toast(`Applied to ${job.company} — ${job.role}`);
+    persistData((d) => ({
+      ...d,
+      myApplications: [...d.myApplications, job.id],
+      jobs: d.jobs.map((j) => (j.id === job.id ? { ...j, applicants: j.applicants + 1 } : j)),
+    }));
+    toast(`Dossier submitted to ${job.company} (${job.role})`);
     try {
       await apiApplyJob(job.id || job._id, { studentName: me?.name, studentRoll: me?.roll });
     } catch (err) {}
   }
 
   return (
-    <div>
+    <div className="space-y-6">
       <SectionHead
-        eyebrow="T&P office"
-        title="Placement hub"
-        sub="Track drives, applications and internship listings in one place."
-        action={<button className="btn-cc-accent" onClick={() => setShowForm((s) => !s)}>{showForm ? "Cancel" : "+ Post drive"}</button>}
+        eyebrow="Career & Training Directorate"
+        title="Placement Hub & Drives"
+        sub="Official campus recruitment opportunities, technical internships, and corporate CTC packages."
+        action={
+          <Button
+            variant="default"
+            size="sm"
+            className="rounded-xl font-bold gap-1.5"
+            onClick={() => setShowForm((s) => !s)}
+          >
+            {showForm ? <X size={14} /> : <Plus size={14} />}
+            <span>{showForm ? "Cancel" : "Post Drive"}</span>
+          </Button>
+        }
       />
 
-      {showForm && (
-        <form onSubmit={createJob} className="cc-card cc-rise" style={{ padding: 16, marginBottom: 18 }}>
-          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12 }}>Post New Placement / Internship Drive</div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
-            <input required className="cc-input" placeholder="Company Name (e.g. Google, TCS)" value={form.company} onChange={(e) => setForm((f) => ({ ...f, company: e.target.value }))} />
-            <input required className="cc-input" placeholder="Job Role (e.g. SDE Intern)" value={form.role} onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))} />
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 10 }}>
-            <input required className="cc-input" placeholder="CTC (e.g. ₹8.5 LPA)" value={form.ctc} onChange={(e) => setForm((f) => ({ ...f, ctc: e.target.value }))} />
-            <select className="cc-input" value={form.type} onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}>
-              <option>Full-time</option>
-              <option>Internship</option>
-              <option>Internship+PPO</option>
-            </select>
-            <input required className="cc-input" placeholder="Deadline (e.g. 28 Jul 2026)" value={form.deadline} onChange={(e) => setForm((f) => ({ ...f, deadline: e.target.value }))} />
-          </div>
-          <button className="btn-cc-primary">Publish drive</button>
-        </form>
-      )}
-
-      <div style={{ display: "flex", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
-        <StatCard label="Open drives" value={data.jobs.length} color="var(--coral)" icon={Briefcase} />
-        <StatCard label="My applications" value={data.myApplications.length} color="var(--marigold-d)" icon={CheckCircle2} />
-      </div>
-      <div className="cc-card" style={{ overflowX: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, minWidth: 540 }}>
-          <thead><tr style={{ textAlign: "left", color: "var(--slate)", fontSize: 11.5, borderBottom: "1px solid var(--line)" }}>
-            <th style={{ padding: 12 }}>Company</th><th>Role</th><th>CTC</th><th>Deadline</th><th>Applicants</th><th></th>
-          </tr></thead>
-          <tbody>
-            {data.jobs.map((j) => {
-              const applied = data.myApplications.includes(j.id);
-              return (
-                <tr key={j.id} style={{ borderBottom: "1px solid var(--line)" }}>
-                  <td style={{ padding: 12, fontWeight: 700 }}>{j.company}</td>
-                  <td>{j.role}</td>
-                  <td className="font-mono" style={{ fontSize: 12 }}>{j.ctc}</td>
-                  <td style={{ fontSize: 12, color: "var(--slate)" }}>{j.deadline}</td>
-                  <td>{j.applicants}</td>
-                  <td style={{ padding: 12 }}>
-                    <button disabled={applied} className={applied ? "cc-chip" : "btn-cc-accent"} style={applied ? { color: "var(--teal)", borderColor: "var(--teal)" } : { padding: "6px 12px" }} onClick={() => apply(j)}>
-                      {applied ? "Applied ✓" : "Apply"}
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-/* ----------------------------- Skill discovery -------------------------------- */
-
-function SkillDiscovery() {
-  const [filter, setFilter] = useState("");
-  const [selected, setSelected] = useState(null);
-  const filtered = SEED_SKILL_STUDENTS.filter((s) => !filter || s.skills.some((sk) => sk.toLowerCase().includes(filter.toLowerCase())));
-  const selectedProjects = selected ? SEED_PROJECTS.filter((p) => p.owner === selected.name) : [];
-
-  return (
-    <div>
-      <SectionHead
-        eyebrow="Talent registry"
-        title="Skill discovery"
-        sub="Faculty and placement officers can search verified student skills and projects."
-        action={selected ? <button className="btn-cc-ghost" onClick={() => setSelected(null)}>Back to search</button> : null}
-      />
-
-      <div style={{ position: "relative", maxWidth: 340, marginBottom: 16 }}>
-        <Award size={15} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--slate)" }} />
-        <input className="cc-input" style={{ paddingLeft: 34 }} placeholder="e.g. React, Java, Docker…" value={filter} onChange={(e) => setFilter(e.target.value)} />
-      </div>
-
-      {selected && (
-        <div className="cc-card" style={{ padding: 16, marginBottom: 18, borderLeft: "3px solid var(--marigold)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: 15, display: "flex", alignItems: "center", gap: 8 }}>
-                {selected.name}
-                {selected.verified && (
-                  <span className="cc-chip" style={{ borderColor: "var(--teal)", color: "var(--teal)", background: "var(--surface)" }}><CheckCircle2 size={11} /> Verified</span>
-                )}
-              </div>
-              <div className="font-mono" style={{ fontSize: 11, color: "var(--slate)", marginTop: 6 }}>
-                #{selected.roll} · {selected.projects} projects
-              </div>
+      {/* BESPOKE METRIC BRIEFING STRIP (Replaces repetitive 4-card rows) */}
+      <div className="cc-briefing-strip">
+        <div className="cc-briefing-primary">
+          <div>
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="font-mono text-[10px] uppercase font-bold text-primary tracking-wider">
+                PLACEMENT INTELLIGENCE
+              </span>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             </div>
-            <button className="btn-cc-ghost" onClick={() => setSelected(null)}>Close profile</button>
+            <div className="font-display text-3xl font-black text-foreground">94.2% Batch Placed</div>
+            <div className="text-xs text-muted-foreground mt-1">
+              Active Recruitment Cycle (Term II) · 128 confirmed corporate offers
+            </div>
           </div>
-
-          <div style={{ marginTop: 14, display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {selected.skills.map((sk) => <span key={sk} className="cc-chip">{sk}</span>)}
-          </div>
-
-          <div style={{ marginTop: 20 }}>
-            <div style={{ fontWeight: 700, marginBottom: 8 }}>Projects by {selected.name}</div>
-            {selectedProjects.length > 0 ? (
-              <div style={{ display: "grid", gap: 12 }}>
-                {selectedProjects.map((p) => (
-                  <div key={p.id} className="cc-card" style={{ padding: 12, border: "1px solid var(--line)" }}>
-                    <div style={{ fontWeight: 700, marginBottom: 6 }}>{p.title}</div>
-                    <div style={{ fontSize: 12, color: "var(--slate)", marginBottom: 8 }}>{p.desc}</div>
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
-                      <span className="cc-chip">Members: {p.members}/{p.seats}</span>
-                      <span className="cc-chip">Needs: {p.need.join(", ")}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <Empty>No projects found for this student yet.</Empty>
-            )}
+          <div className="mt-4 pt-3 border-t border-border/60 flex items-center gap-4 text-xs font-mono text-muted-foreground">
+            <span>Core: 32%</span>
+            <span>·</span>
+            <span>FinTech: 44%</span>
+            <span>·</span>
+            <span className="text-primary font-bold">Cloud/SaaS: 24%</span>
           </div>
         </div>
+
+        <div className="cc-briefing-secondary">
+          <div>
+            <div className="font-mono text-[10.5px] uppercase text-muted-foreground">Open Drives</div>
+            <div className="font-display text-2xl font-black text-foreground mt-0.5">{data.jobs.length} Active</div>
+            <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">+2 this week</div>
+          </div>
+          <div>
+            <div className="font-mono text-[10.5px] uppercase text-muted-foreground">Applications</div>
+            <div className="font-display text-2xl font-black text-foreground mt-0.5">{data.myApplications.length} Submitted</div>
+            <div className="text-[11px] text-muted-foreground">Active in pipeline</div>
+          </div>
+          <div>
+            <div className="font-mono text-[10.5px] uppercase text-muted-foreground">Peak Package</div>
+            <div className="font-display text-2xl font-black text-amber-600 dark:text-amber-400 mt-0.5">₹14.2 LPA</div>
+            <div className="text-[11px] text-muted-foreground">Avg: ₹5.8 LPA</div>
+          </div>
+        </div>
+      </div>
+
+      {showForm && (
+        <Card className="cc-rise p-6 rounded-2xl border-2 border-primary/30 shadow-lg bg-card">
+          <form onSubmit={createJob} className="space-y-4">
+            <div className="font-display font-bold text-lg text-foreground">Post New Placement / Internship Drive</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input required placeholder="Company Name (e.g. Google, Infosys)" value={form.company} onChange={(e) => setForm((f) => ({ ...f, company: e.target.value }))} />
+              <Input required placeholder="Designation / Role" value={form.role} onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))} />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Input required placeholder="Package / CTC (e.g. ₹7.5 LPA)" value={form.ctc} onChange={(e) => setForm((f) => ({ ...f, ctc: e.target.value }))} />
+              <select className="cc-select" value={form.type} onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}>
+                <option>Full-time</option>
+                <option>Internship</option>
+                <option>Internship+PPO</option>
+              </select>
+              <Input required placeholder="Deadline (e.g. 28 Jul 2026)" value={form.deadline} onChange={(e) => setForm((f) => ({ ...f, deadline: e.target.value }))} />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input placeholder="Location (e.g. Mumbai / Hybrid)" value={form.location} onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))} />
+              <Input placeholder="Eligibility criteria" value={form.criteria} onChange={(e) => setForm((f) => ({ ...f, criteria: e.target.value }))} />
+            </div>
+            <Button type="submit" className="rounded-xl font-bold">
+              Dispatch Drive to Eligible Batches
+            </Button>
+          </form>
+        </Card>
       )}
 
-      <div className="cc-grid-2">
-        {filtered.map((s) => (
-          <div key={s.roll} className="cc-card cc-rise" style={{ padding: 14, cursor: "pointer" }} onClick={() => setSelected(s)}>
-            <div style={{ fontWeight: 700, fontSize: 13.5, display: "flex", alignItems: "center", gap: 6 }}>
-              {s.name}
-              {s.verified && <span className="cc-chip" style={{ borderColor: "var(--teal)", color: "var(--teal)", background: "var(--surface)" }}><CheckCircle2 size={11} /> Verified</span>}
-            </div>
-            <div className="font-mono" style={{ fontSize: 11, color: "var(--slate)", marginTop: 2 }}>#{s.roll} · {s.projects} projects</div>
-            <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 8 }}>{s.skills.map((sk) => <span key={sk} className="cc-chip">{sk}</span>)}</div>
-          </div>
-        ))}
-        {filtered.length === 0 && <Empty>No students match this skill yet.</Empty>}
+      {/* Drives Cards Grid */}
+      <div className="space-y-3.5">
+        {data.jobs.map((j) => {
+          const applied = data.myApplications.includes(j.id);
+          return (
+            <Card
+              key={j.id}
+              className="p-5 rounded-2xl border border-border/80 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
+            >
+              <div className="flex gap-4 items-start">
+                <div
+                  className="w-12 h-12 rounded-xl flex items-center justify-center font-display font-black text-white text-base shadow-sm flex-none"
+                  style={{ background: avatarColor(j.company) }}
+                >
+                  {j.company[0]}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-display font-bold text-base text-foreground">{j.company}</h3>
+                    <Badge variant="secondary" className="text-[10px]">{j.type}</Badge>
+                    {applied && <Badge variant="success" className="text-[10px]">Applied ✓</Badge>}
+                  </div>
+                  <div className="text-sm font-semibold text-foreground/90 mt-0.5">{j.role}</div>
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1.5 flex-wrap">
+                    <span>Deadline: <strong className="text-foreground">{j.deadline}</strong></span>
+                    <span>·</span>
+                    <span>{j.applicants} applicants</span>
+                    <span>·</span>
+                    <span>{j.location || "On-Campus"}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end border-t sm:border-t-0 pt-3 sm:pt-0 border-border/60">
+                <div className="text-left sm:text-right">
+                  <div className="font-mono text-[10px] uppercase text-muted-foreground">Compensation</div>
+                  <div className="font-display font-black text-lg text-amber-600 dark:text-amber-400">
+                    {j.ctc}
+                  </div>
+                </div>
+
+                <Button
+                  disabled={applied}
+                  variant={applied ? "outline" : "default"}
+                  size="sm"
+                  className={cn(
+                    "rounded-xl font-bold px-5 text-xs h-10",
+                    applied && "border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
+                  )}
+                  onClick={() => apply(j)}
+                >
+                  {applied ? "Application Sent" : "Apply with Dossier"}
+                </Button>
+              </div>
+            </Card>
+          );
+        })}
       </div>
     </div>
   );
 }
 
-/* -------------------------------- Projects ------------------------------------- */
+/* ----------------------------- 5. Skill Discovery ----------------------------- */
+
+function SkillDiscovery({ onNavigate }) {
+  const [filter, setFilter] = useState("");
+  const filtered = SEED_SKILL_STUDENTS.filter(
+    (s) => !filter || s.skills.some((sk) => sk.toLowerCase().includes(filter.toLowerCase()))
+  );
+
+  return (
+    <div className="space-y-6">
+      <SectionHead
+        eyebrow="Academic Registry"
+        title="Skill Discovery Matrix"
+        sub="Search students by verified technical stack for faculty research projects, hackathons, and placement profiling."
+      />
+
+      <div className="relative max-w-md">
+        <Award size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          className="pl-10 h-11 rounded-xl text-sm"
+          placeholder="Filter by skill (e.g. Spring Boot, Docker, React, Python)…"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {filtered.map((s) => (
+          <Card
+            key={s.roll}
+            className="cc-hover-card p-5 rounded-2xl flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex justify-between items-start">
+                <CcAvatar name={s.name} size={42} role="student" />
+                {s.verified && (
+                  <Badge variant="success" className="text-[10px] gap-1">
+                    <CheckCircle2 size={10} /> Verified
+                  </Badge>
+                )}
+              </div>
+              <div className="font-display font-bold text-base text-foreground mt-3">{s.name}</div>
+              <div className="font-mono text-xs text-muted-foreground">Roll #{s.roll} · {s.dept}</div>
+              <p className="text-xs text-muted-foreground mt-2 line-clamp-2">{s.bio}</p>
+
+              <div className="flex gap-1.5 flex-wrap mt-3">
+                {s.skills.map((sk) => (
+                  <Badge key={sk} variant="outline" className="text-[10px] px-2 py-0.5">
+                    {sk}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-4 mt-4 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground font-mono">
+              <span>{s.projects} Projects on record</span>
+              <span className="text-primary font-bold cursor-pointer hover:underline">Contact →</span>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------- 6. Collaboration Hub --------------------------- */
 
 function ProjectsView({ me, data, persistData, toast }) {
   const [showForm, setShowForm] = useState(false);
@@ -1427,22 +2693,34 @@ function ProjectsView({ me, data, persistData, toast }) {
 
   async function join(p) {
     if (p.joinedBy.includes(me.email)) return;
-    persistData((d) => ({ ...d, projects: d.projects.map((x) => (x.id === p.id ? { ...x, joinedBy: [...x.joinedBy, me.email], members: x.members + 1 } : x)) }));
-    toast(`Joined ${p.title}`);
-    try {
-      await apiJoinProject(p.id || p._id);
-    } catch (e) {}
+    persistData((d) => ({
+      ...d,
+      projects: d.projects.map((x) =>
+        x.id === p.id ? { ...x, joinedBy: [...x.joinedBy, me.email], members: x.members + 1 } : x
+      ),
+    }));
+    toast(`Joined project team for ${p.title}`);
+    try { await apiJoinProject(p.id || p._id); } catch (e) {}
   }
+
   async function createProject(e) {
     e.preventDefault();
     if (!form.title.trim()) return;
     const localId = uid();
-    const newPr = { id: localId, title: form.title, owner: me.name, need: form.need.split(",").map((s) => s.trim()).filter(Boolean), members: 1, seats: Number(form.seats) || 3, desc: form.desc, joinedBy: [] };
+    const newPr = {
+      id: localId,
+      title: form.title,
+      owner: me.name,
+      need: form.need.split(",").map((s) => s.trim()).filter(Boolean),
+      members: 1,
+      seats: Number(form.seats) || 3,
+      desc: form.desc,
+      joinedBy: [],
+    };
     persistData((d) => ({ ...d, projects: [newPr, ...d.projects] }));
     setForm({ title: "", need: "", desc: "", seats: 3 });
     setShowForm(false);
-    toast("Project posted");
-
+    toast("Capstone project published to collaboration board");
     try {
       const res = await apiCreateProject({
         title: newPr.title,
@@ -1451,56 +2729,122 @@ function ProjectsView({ me, data, persistData, toast }) {
         seats: newPr.seats,
       });
       if (res?.success && res.data) {
-        persistData((d) => ({ ...d, projects: d.projects.map((pr) => (pr.id === localId ? { ...pr, id: res.data._id || res.data.id } : pr)) }));
+        persistData((d) => ({
+          ...d,
+          projects: d.projects.map((pr) => (pr.id === localId ? { ...pr, id: res.data._id || res.data.id } : pr)),
+        }));
       }
     } catch (err) {}
   }
 
   return (
-    <div>
-      <SectionHead eyebrow="Team-up desk" title="Project collaboration" sub="Find teammates or start your own build." action={<button className="btn-cc-accent" onClick={() => setShowForm((s) => !s)}>{showForm ? "Cancel" : "+ New project"}</button>} />
+    <div className="space-y-6">
+      <SectionHead
+        eyebrow="Peer Teaming"
+        title="Project Collaboration Hub"
+        sub="Find co-founders, teammates, and contributors for capstones, research papers, and hackathons."
+        action={
+          <Button
+            variant="default"
+            size="sm"
+            className="rounded-xl font-bold gap-1.5"
+            onClick={() => setShowForm((s) => !s)}
+          >
+            {showForm ? <X size={14} /> : <Plus size={14} />}
+            <span>{showForm ? "Cancel" : "Post Project"}</span>
+          </Button>
+        }
+      />
+
       {showForm && (
-        <form onSubmit={createProject} className="cc-card cc-rise" style={{ padding: 14, marginBottom: 16 }}>
-          <input required className="cc-input" style={{ marginBottom: 8 }} placeholder="Project title" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
-          <input className="cc-input" style={{ marginBottom: 8 }} placeholder="Skills needed, comma separated" value={form.need} onChange={(e) => setForm((f) => ({ ...f, need: e.target.value }))} />
-          <textarea className="cc-input" style={{ marginBottom: 8 }} placeholder="Short description" value={form.desc} onChange={(e) => setForm((f) => ({ ...f, desc: e.target.value }))} />
-          <input type="number" min={1} className="cc-input" style={{ marginBottom: 10, maxWidth: 120 }} placeholder="Seats" value={form.seats} onChange={(e) => setForm((f) => ({ ...f, seats: e.target.value }))} />
-          <button className="btn-cc-primary">Post project</button>
-        </form>
+        <Card className="cc-rise p-6 rounded-2xl border-2 border-primary/30 shadow-lg bg-card">
+          <form onSubmit={createProject} className="space-y-3.5">
+            <div className="font-display font-bold text-lg text-foreground">Initiate Team Collaboration</div>
+            <Input required placeholder="Project Title" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
+            <Input placeholder="Skills needed (comma separated, e.g. React, Spring Boot, PyTorch)" value={form.need} onChange={(e) => setForm((f) => ({ ...f, need: e.target.value }))} />
+            <textarea className="cc-textarea" placeholder="Project overview, architecture & requirements…" value={form.desc} onChange={(e) => setForm((f) => ({ ...f, desc: e.target.value }))} />
+            <div className="flex gap-3 items-center">
+              <Input type="number" min={1} max={10} className="max-w-[140px]" placeholder="Total seats" value={form.seats} onChange={(e) => setForm((f) => ({ ...f, seats: e.target.value }))} />
+              <Button type="submit" className="rounded-xl font-bold">Publish to Board</Button>
+            </div>
+          </form>
+        </Card>
       )}
-      <div className="cc-grid-2">
-        {data.projects.map((p) => (
-          <div key={p.id} className="cc-card pin" style={{ padding: 14, "--stripe": "var(--violet)" }}>
-            <div style={{ fontWeight: 700, fontSize: 14 }} className="font-display">{p.title}</div>
-            <div style={{ fontSize: 11.5, color: "var(--slate)", marginTop: 2 }}>by {p.owner} · {p.members}/{p.seats} members</div>
-            <p style={{ fontSize: 12.5, marginTop: 6, lineHeight: 1.5 }}>{p.desc}</p>
-            <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>{p.need.map((n) => <span key={n} className="cc-chip">{n}</span>)}</div>
-            <button disabled={p.joinedBy.includes(me.email) || p.members >= p.seats} className={p.joinedBy.includes(me.email) ? "cc-chip" : "btn-cc-accent"} style={p.joinedBy.includes(me.email) ? { color: "var(--teal)", borderColor: "var(--teal)", marginTop: 10, background: "var(--surface)" } : { marginTop: 10, width: "100%" }} onClick={() => join(p)}>
-              {p.joinedBy.includes(me.email) ? "Joined ✓" : p.members >= p.seats ? "Team full" : "Request to join"}
-            </button>
-          </div>
-        ))}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {data.projects.map((p) => {
+          const joined = p.joinedBy.includes(me.email);
+          const full = p.members >= p.seats;
+
+          return (
+            <Card
+              key={p.id}
+              className="cc-card-pin p-5 rounded-2xl border border-border/80 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between"
+              style={{ "--stripe": "hsl(268 85% 62%)" }}
+            >
+              <div>
+                <div className="flex justify-between items-start gap-2">
+                  <h3 className="font-display font-bold text-base text-foreground leading-snug">{p.title}</h3>
+                  <Badge variant="outline" className="font-mono text-[10.5px] flex-none">
+                    {p.members} / {p.seats} Seats
+                  </Badge>
+                </div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  Lead by <span className="font-semibold text-foreground/80">{p.owner}</span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-2.5 leading-relaxed">{p.desc}</p>
+
+                <div className="flex gap-1.5 flex-wrap mt-3.5">
+                  {p.need.map((n) => (
+                    <Badge key={n} variant="secondary" className="text-[10px] rounded-md">
+                      {n}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-4 mt-4 border-t border-border/60">
+                <Button
+                  disabled={joined || full}
+                  variant={joined ? "outline" : "default"}
+                  size="sm"
+                  className={cn("w-full rounded-xl text-xs font-bold", joined && "text-emerald-600 border-emerald-500/40")}
+                  onClick={() => join(p)}
+                >
+                  {joined ? "Joined Team ✓" : full ? "Team Quota Reached" : "Request to Join Team"}
+                </Button>
+              </div>
+            </Card>
+          );
+        })}
       </div>
     </div>
   );
 }
 
-/* -------------------------------- Marketplace ----------------------------------- */
+/* ----------------------------- 7. Student Marketplace (Classifieds) ----------- */
 
 function MarketView({ me, data, persistData, toast }) {
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ title: "", price: "", cond: "Good", cat: "Books" });
+  const [form, setForm] = useState({ title: "", price: "", cond: "Like New", cat: "Books", desc: "" });
 
   async function sell(e) {
     e.preventDefault();
     if (!form.title.trim() || !form.price.trim()) return;
     const localId = uid();
-    const newItem = { id: localId, title: form.title, price: form.price, seller: me.name, cond: form.cond, cat: form.cat };
+    const newItem = {
+      id: localId,
+      title: form.title,
+      price: form.price,
+      seller: me.name,
+      cond: form.cond,
+      cat: form.cat,
+      badge: "Campus Verified",
+      desc: form.desc || "Available for inspection in IT Lab 3 or Canteen.",
+    };
     persistData((d) => ({ ...d, market: [newItem, ...d.market] }));
-    setForm({ title: "", price: "", cond: "Good", cat: "Books" });
     setShowForm(false);
-    toast("Listed for sale");
-
+    toast("Item published to Campus Classifieds");
     try {
       const res = await apiCreateMarketItem({
         title: newItem.title,
@@ -1509,40 +2853,98 @@ function MarketView({ me, data, persistData, toast }) {
         cat: newItem.cat,
       });
       if (res?.success && res.data) {
-        persistData((d) => ({ ...d, market: d.market.map((m) => (m.id === localId ? { ...m, id: res.data._id || res.data.id } : m)) }));
+        persistData((d) => ({
+          ...d,
+          market: d.market.map((m) => (m.id === localId ? { ...m, id: res.data._id || res.data.id } : m)),
+        }));
       }
     } catch (err) {}
   }
+
   async function remove(id) {
     persistData((d) => ({ ...d, market: d.market.filter((m) => m.id !== id) }));
-    toast("Listing removed");
-    try {
-      await apiMarkItemSold(id);
-    } catch (err) {}
+    toast("Item marked as exchanged / sold");
+    try { await apiMarkItemSold(id); } catch (err) {}
   }
 
   return (
-    <div>
-      <SectionHead eyebrow="Swap shop" title="Marketplace" sub="Buy and sell books, gear and more within campus." action={<button className="btn-cc-accent" onClick={() => setShowForm((s) => !s)}>{showForm ? "Cancel" : "+ Sell an item"}</button>} />
+    <div className="space-y-6">
+      <SectionHead
+        eyebrow="Campus Swap Shop"
+        title="Student Classifieds & Market"
+        sub="Textbooks, scientific calculators, engineering drafting gear, and peripherals exchanged between Thakur College batches."
+        action={
+          <Button
+            variant="default"
+            size="sm"
+            className="rounded-xl font-bold gap-1.5"
+            onClick={() => setShowForm((s) => !s)}
+          >
+            {showForm ? <X size={14} /> : <Plus size={14} />}
+            <span>{showForm ? "Cancel" : "Post Classified"}</span>
+          </Button>
+        }
+      />
+
       {showForm && (
-        <form onSubmit={sell} className="cc-card cc-rise" style={{ padding: 14, marginBottom: 16 }}>
-          <input required className="cc-input" style={{ marginBottom: 8 }} placeholder="Item title" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
-          <div style={{ display: "flex", gap: 8 }}>
-            <input required className="cc-input" placeholder="Price (₹)" value={form.price} onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))} />
-            <select className="cc-input" value={form.cond} onChange={(e) => setForm((f) => ({ ...f, cond: e.target.value }))}>{["Like new", "Good", "Fair"].map((c) => <option key={c}>{c}</option>)}</select>
-            <select className="cc-input" value={form.cat} onChange={(e) => setForm((f) => ({ ...f, cat: e.target.value }))}>{["Books", "Electronics", "Stationery", "Apparel", "Other"].map((c) => <option key={c}>{c}</option>)}</select>
-          </div>
-          <button className="btn-cc-primary" style={{ marginTop: 10 }}>List item</button>
-        </form>
+        <Card className="cc-rise p-6 rounded-2xl border-2 border-primary/30 shadow-lg bg-card">
+          <form onSubmit={sell} className="space-y-3.5">
+            <div className="font-display font-bold text-lg text-foreground">Post Classified Listing</div>
+            <Input required placeholder="Item Title (e.g. Silberschatz Operating Systems)" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Input required placeholder="Price (₹, e.g. 350)" value={form.price} onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))} />
+              <select className="cc-select" value={form.cond} onChange={(e) => setForm((f) => ({ ...f, cond: e.target.value }))}>
+                <option>Like New</option>
+                <option>Good</option>
+                <option>Fair</option>
+              </select>
+              <select className="cc-select" value={form.cat} onChange={(e) => setForm((f) => ({ ...f, cat: e.target.value }))}>
+                <option>Books</option>
+                <option>Electronics</option>
+                <option>Stationery</option>
+                <option>Apparel</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <Button type="submit" className="rounded-xl font-bold">Publish Listing</Button>
+          </form>
+        </Card>
       )}
-      <div className="cc-grid-3">
+
+      {/* Classified Index Cards Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {data.market.map((m) => (
-          <div key={m.id} className="cc-card pin" style={{ overflow: "hidden", "--stripe": avatarColor(m.cat) }}>
-            <div className="cc-thumb" style={{ height: 96, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--chalk-2)" }}><ShoppingBag size={26} color={avatarColor(m.title)} /></div>
-            <div style={{ padding: 12 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><span style={{ fontWeight: 700, fontSize: 13 }}>{m.title}</span><span className="font-mono" style={{ fontWeight: 700, fontSize: 13 }}>{m.price}</span></div>
-              <div style={{ fontSize: 11.5, color: "var(--slate)", marginTop: 6 }}>{m.cond} · {m.cat} · sold by {m.seller}</div>
-              {m.seller === me.name && <button className="btn-cc-danger" style={{ width: "100%", marginTop: 8, padding: "6px 12px" }} onClick={() => remove(m.id)}>Remove listing</button>}
+          <div key={m.id} className="cc-classified-card p-5">
+            <div>
+              <div className="flex justify-between items-start gap-2 mb-2">
+                <span className="font-mono text-[10px] uppercase font-bold text-muted-foreground bg-muted px-2 py-0.5 rounded">
+                  {m.cat}
+                </span>
+                <span className="cc-price-stamp">{m.price}</span>
+              </div>
+
+              <h3 className="font-display font-bold text-base text-foreground mt-2 line-clamp-1">{m.title}</h3>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                <span>By <strong className="text-foreground">{m.seller}</strong></span>
+                <span>·</span>
+                <span className="text-primary font-medium">{m.cond}</span>
+              </div>
+
+              <p className="text-xs text-muted-foreground mt-2.5 line-clamp-2 leading-relaxed bg-muted/20 p-2.5 rounded-xl border border-border/60">
+                {m.desc || "Verified student listing. Available for physical inspection."}
+              </p>
+            </div>
+
+            <div className="pt-4 mt-4 border-t border-border/60">
+              {m.seller === me.name ? (
+                <Button variant="destructive" size="sm" className="w-full rounded-xl text-xs font-bold" onClick={() => remove(m.id)}>
+                  Mark Exchanged / Remove
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" className="w-full rounded-xl text-xs font-bold" onClick={() => toast(`Inquiry dispatched to ${m.seller}`)}>
+                  Inquire via Message
+                </Button>
+              )}
             </div>
           </div>
         ))}
@@ -1551,22 +2953,31 @@ function MarketView({ me, data, persistData, toast }) {
   );
 }
 
-/* ------------------------------- Lost & Found ------------------------------------ */
+/* ----------------------------- 8. Lost & Found (Incident Log) ------------------ */
 
 function LostFoundView({ me, data, persistData, toast }) {
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ type: "Lost", item: "", where: "" });
+  const [tab, setTab] = useState("All");
+  const [form, setForm] = useState({ type: "Lost", item: "", where: "", desc: "" });
 
   async function report(e) {
     e.preventDefault();
     if (!form.item.trim()) return;
     const localId = uid();
-    const newLF = { id: localId, type: form.type, item: form.item, where: form.where, when: "Today", by: me.name, status: "Open" };
+    const newLF = {
+      id: localId,
+      code: "INC-26-" + Math.floor(100 + Math.random() * 900),
+      type: form.type,
+      item: form.item,
+      where: form.where || "Central Campus",
+      when: "Today",
+      by: me.name,
+      status: "Open",
+      desc: form.desc || "Lodged in active campus security ledger.",
+    };
     persistData((d) => ({ ...d, lostFound: [newLF, ...d.lostFound] }));
-    setForm({ type: "Lost", item: "", where: "" });
     setShowForm(false);
-    toast("Report submitted");
-
+    toast("Incident registered with Security Desk");
     try {
       const res = await apiReportLostFound({
         type: newLF.type,
@@ -1576,42 +2987,120 @@ function LostFoundView({ me, data, persistData, toast }) {
         by: newLF.by,
       });
       if (res?.success && res.data) {
-        persistData((d) => ({ ...d, lostFound: d.lostFound.map((l) => (l.id === localId ? { ...l, id: res.data._id || res.data.id } : l)) }));
+        persistData((d) => ({
+          ...d,
+          lostFound: d.lostFound.map((l) => (l.id === localId ? { ...l, id: res.data._id || res.data.id } : l)),
+        }));
       }
     } catch (err) {}
   }
+
   async function resolve(id) {
-    persistData((d) => ({ ...d, lostFound: d.lostFound.map((l) => (l.id === id ? { ...l, status: "Resolved" } : l)) }));
-    try {
-      await apiUpdateLostFoundStatus(id, "Resolved");
-    } catch (err) {}
+    persistData((d) => ({
+      ...d,
+      lostFound: d.lostFound.map((l) => (l.id === id ? { ...l, status: "Resolved" } : l)),
+    }));
+    toast("Incident marked: Resolved & Verified");
+    try { await apiUpdateLostFoundStatus(id, "Resolved"); } catch (err) {}
   }
 
+  const items = tab === "All"
+    ? data.lostFound
+    : data.lostFound.filter((l) => l.type.toLowerCase() === tab.toLowerCase());
+
   return (
-    <div className="cc-panel">
-      <SectionHead eyebrow="Front desk log" title="Lost & found" sub="Report or search for lost items on campus." action={<button className="btn-cc-accent" onClick={() => setShowForm((s) => !s)}>{showForm ? "Cancel" : "+ Report item"}</button>} />
+    <div className="space-y-6 max-w-4xl mx-auto">
+      <SectionHead
+        eyebrow="Campus Security & Custody"
+        title="Lost & Found Incident Registry"
+        sub="Security desk incident log for lost, found, and deposited student property."
+        action={
+          <Button
+            variant="default"
+            size="sm"
+            className="rounded-xl font-bold gap-1.5"
+            onClick={() => setShowForm((s) => !s)}
+          >
+            {showForm ? <X size={14} /> : <Plus size={14} />}
+            <span>{showForm ? "Cancel" : "File Incident"}</span>
+          </Button>
+        }
+      />
+
+      <div className="flex gap-2">
+        {["All", "Lost", "Found"].map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={cn(
+              "px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all border",
+              tab === t
+                ? "bg-primary text-primary-foreground border-primary"
+                : "bg-card text-muted-foreground border-border hover:bg-muted"
+            )}
+          >
+            {t} Log Entries
+          </button>
+        ))}
+      </div>
+
       {showForm && (
-        <form onSubmit={report} className="cc-card cc-rise" style={{ padding: 14, marginBottom: 16 }}>
-          <div style={{ display: "flex", gap: 8 }}>
-            <select className="cc-input" style={{ maxWidth: 110 }} value={form.type} onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}><option>Lost</option><option>Found</option></select>
-            <input required className="cc-input" placeholder="Item description" value={form.item} onChange={(e) => setForm((f) => ({ ...f, item: e.target.value }))} />
-          </div>
-          <input className="cc-input" style={{ marginTop: 8 }} placeholder="Location" value={form.where} onChange={(e) => setForm((f) => ({ ...f, where: e.target.value }))} />
-          <button className="btn-cc-primary" style={{ marginTop: 10 }}>Submit report</button>
-        </form>
-      )}
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {data.lostFound.map((l) => (
-          <div key={l.id} className="cc-card" style={{ padding: 14, display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
-            <div>
-              <span className="cc-chip" style={{ borderColor: l.type === "Lost" ? "var(--coral)" : "var(--teal)", color: l.type === "Lost" ? "var(--coral)" : "var(--teal)", background: "var(--surface)" }}>{l.type}</span>
-              <div style={{ fontWeight: 700, fontSize: 13.5, marginTop: 6 }}>{l.item}</div>
-              <div style={{ fontSize: 11.5, color: "var(--slate)" }}>{l.where} · {l.when} · reported by {l.by}</div>
+        <Card className="cc-rise p-6 rounded-2xl border-2 border-primary/30 shadow-lg bg-card">
+          <form onSubmit={report} className="space-y-3.5">
+            <div className="font-display font-bold text-lg text-foreground">File Incident Report</div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <select className="cc-select" value={form.type} onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}>
+                <option>Lost</option>
+                <option>Found</option>
+              </select>
+              <div className="sm:col-span-2">
+                <Input required placeholder="Item Specification (e.g. Casio fx-991EX)" value={form.item} onChange={(e) => setForm((f) => ({ ...f, item: e.target.value }))} />
+              </div>
             </div>
-            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-              <span className="cc-chip">{l.status}</span>
-              {l.status === "Open" && me.role === "admin" && (
-                <button className="btn-cc-ghost" style={{ padding: "6px 12px" }} onClick={() => resolve(l.id)}>Mark resolved</button>
+            <Input placeholder="Location last spotted or deposited (e.g. Lab 3, Canteen)" value={form.where} onChange={(e) => setForm((f) => ({ ...f, where: e.target.value }))} />
+            <Button type="submit" className="rounded-xl font-bold">Lodge Report with Security</Button>
+          </form>
+        </Card>
+      )}
+
+      {/* Incident Log Cards */}
+      <div className="space-y-3">
+        {items.map((l) => (
+          <div key={l.id} className="cc-incident-card">
+            <div className="flex gap-3.5 items-start">
+              <div
+                className={cn(
+                  "w-12 h-12 rounded-xl flex flex-col items-center justify-center font-mono font-bold text-[10px] flex-none",
+                  l.type === "Lost"
+                    ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                    : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+                )}
+              >
+                <span>{l.type.toUpperCase()}</span>
+                <span className="text-[9px] opacity-70">REPORT</span>
+              </div>
+
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[10px] font-bold text-muted-foreground">{l.code || "INC-2026"}</span>
+                  <span className="opacity-40">·</span>
+                  <span className="font-display font-bold text-sm text-foreground">{l.item}</span>
+                </div>
+                <div className="text-xs text-muted-foreground mt-0.5">
+                  Spotted at <strong className="text-foreground/90">{l.where}</strong> · {l.when} · Filed by {l.by}
+                </div>
+                {l.desc && <p className="text-xs text-muted-foreground mt-1">{l.desc}</p>}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 self-end sm:self-auto">
+              <Badge variant={l.status === "Resolved" ? "success" : "outline"} className="text-xs font-mono">
+                {l.status}
+              </Badge>
+              {l.status === "Open" && (
+                <Button variant="outline" size="sm" className="rounded-xl text-xs font-bold" onClick={() => resolve(l.id)}>
+                  Mark Claimed
+                </Button>
               )}
             </div>
           </div>
@@ -1621,71 +3110,158 @@ function LostFoundView({ me, data, persistData, toast }) {
   );
 }
 
-/* --------------------------------- Messages --------------------------------------- */
+/* ----------------------------- 9. Direct Messages ----------------------------- */
 
-function MessagesView({ data, persistData }) {
+function MessagesView({ data, persistData, me }) {
   const [active, setActive] = useState(0);
   const [draft, setDraft] = useState("");
-  const thread = data.threads[active];
+  const thread = data.threads[active] || data.threads[0];
 
   function send() {
-    if (!draft.trim()) return;
-    persistData((d) => ({ ...d, threads: d.threads.map((t, i) => (i === active ? { ...t, messages: [...t.messages, { from: "me", text: draft.trim() }] } : t)) }));
+    if (!draft.trim() || !thread) return;
+    persistData((d) => ({
+      ...d,
+      threads: d.threads.map((t, i) =>
+        i === active ? { ...t, messages: [...t.messages, { from: "me", text: draft.trim() }] } : t
+      ),
+    }));
     setDraft("");
   }
 
   return (
-    <div className="cc-panel">
-      <SectionHead eyebrow="Mailroom" title="Messages" />
-      <div className="cc-card" style={{ display: "flex", minHeight: 420, overflow: "hidden" }}>
-        <div style={{ width: 180, borderRight: "1px solid var(--line)", flex: "none" }}>
+    <div className="space-y-6 max-w-4xl mx-auto">
+      <SectionHead
+        eyebrow="Direct Communications"
+        title="Direct Messages"
+        sub="Encrypted peer communications between students, faculty advisors, and placement coordinators."
+      />
+
+      <Card className="rounded-2xl border border-border/80 shadow-md overflow-hidden flex flex-col md:flex-row min-h-[480px]">
+        <div className="w-full md:w-64 border-b md:border-b-0 md:border-r border-border bg-card/50 flex-none p-2 space-y-1">
+          <div className="font-mono text-[10px] uppercase font-bold text-muted-foreground px-3 py-2">
+            Active Conversations
+          </div>
           {data.threads.map((t, i) => (
-            <div key={t.id} onClick={() => setActive(i)} style={{ padding: 12, cursor: "pointer", background: i === active ? "var(--chalk-2)" : "transparent", borderBottom: "1px solid var(--line)" }}>
-              <div style={{ fontWeight: 700, fontSize: 12.5 }}>{t.name}</div>
-              <div style={{ fontSize: 11, color: "var(--slate)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.messages[t.messages.length - 1]?.text}</div>
+            <div
+              key={t.id}
+              onClick={() => setActive(i)}
+              className={cn(
+                "p-3 rounded-xl cursor-pointer transition-all flex items-center gap-3",
+                i === active
+                  ? "bg-accent text-foreground font-semibold shadow-sm"
+                  : "hover:bg-muted/50 text-muted-foreground"
+              )}
+            >
+              <CcAvatar name={t.name} size={36} />
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-bold text-foreground truncate">{t.name}</div>
+                <div className="text-[11px] text-muted-foreground truncate">
+                  {t.messages[t.messages.length - 1]?.text}
+                </div>
+              </div>
             </div>
           ))}
         </div>
-        <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-          <div style={{ padding: 12, borderBottom: "1px solid var(--line)", fontWeight: 700, fontSize: 13 }}>{thread.name}</div>
-          <div style={{ flex: 1, padding: 12, overflowY: "auto", maxHeight: 300 }}>
+
+        <div className="flex-1 flex flex-col bg-card">
+          <div className="p-4 border-b border-border flex items-center gap-3">
+            <CcAvatar name={thread.name} size={36} />
+            <div>
+              <div className="font-display font-bold text-sm text-foreground">{thread.name}</div>
+              <div className="text-[10px] font-mono text-muted-foreground">{thread.role || "Campus Member"}</div>
+            </div>
+          </div>
+
+          <div className="flex-1 p-4 overflow-y-auto max-h-[340px] space-y-3">
             {thread.messages.map((m, i) => (
-              <div key={i} style={{ display: "flex", justifyContent: m.from === "me" ? "flex-end" : "flex-start", marginBottom: 8 }}>
-                <div style={{ background: m.from === "me" ? "var(--ink-solid)" : "var(--chalk-2)", color: m.from === "me" ? "#fff" : "var(--ink)", padding: "8px 12px", borderRadius: 10, maxWidth: "75%", fontSize: 12.5 }}>{m.text}</div>
+              <div key={i} className={cn("flex", m.from === "me" ? "justify-end" : "justify-start")}>
+                <div
+                  className={cn(
+                    "px-4 py-2.5 rounded-2xl text-xs max-w-[80%] leading-relaxed shadow-sm",
+                    m.from === "me"
+                      ? "bg-primary text-primary-foreground rounded-br-xs"
+                      : "bg-muted text-foreground rounded-bl-xs"
+                  )}
+                >
+                  {m.text}
+                </div>
               </div>
             ))}
           </div>
-          <div style={{ display: "flex", gap: 8, padding: 12, borderTop: "1px solid var(--line)" }}>
-            <input className="cc-input" placeholder={`Message ${thread.name}…`} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} />
-            <button className="btn-cc-accent" onClick={send}><Send size={14} /></button>
+
+          <div className="p-3 border-t border-border flex gap-2">
+            <Input
+              className="rounded-xl text-xs"
+              placeholder={`Message ${thread.name}…`}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && send()}
+            />
+            <Button variant="default" size="icon" className="rounded-xl flex-none" onClick={send}>
+              <Send size={14} />
+            </Button>
           </div>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
 
-/* ------------------------------- Notifications --------------------------------------- */
+/* ----------------------------- 10. Notifications ------------------------------ */
 
 function NotificationsView({ data, persistData }) {
-  function markRead(id) { persistData((d) => ({ ...d, notifications: d.notifications.map((n) => (n.id === id ? { ...n, unread: false } : n)) })); }
-  function markAllRead() { persistData((d) => ({ ...d, notifications: d.notifications.map((n) => ({ ...n, unread: false })) })); }
+  function markRead(id) {
+    persistData((d) => ({
+      ...d,
+      notifications: d.notifications.map((n) => (n.id === id ? { ...n, unread: false } : n)),
+    }));
+  }
+
+  function markAllRead() {
+    persistData((d) => ({
+      ...d,
+      notifications: d.notifications.map((n) => ({ ...n, unread: false })),
+    }));
+  }
+
   return (
-    <div className="cc-feed">
-      <SectionHead eyebrow="Pigeonhole" title="Notifications" action={<button className="btn-cc-ghost" onClick={markAllRead}>Mark all read</button>} />
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+    <div className="space-y-6 max-w-3xl mx-auto">
+      <SectionHead
+        eyebrow="Broadcast Center"
+        title="Institutional Notifications"
+        sub="Timely alerts regarding examination schedules, placement shortlisted profiles, and club activities."
+        action={
+          <Button variant="outline" size="sm" className="rounded-xl text-xs font-semibold" onClick={markAllRead}>
+            Mark all as read
+          </Button>
+        }
+      />
+
+      <div className="space-y-2.5">
         {data.notifications.map((n) => (
-          <div key={n.id} onClick={() => markRead(n.id)} className="cc-card" style={{ padding: 14, cursor: "pointer", borderLeft: n.unread ? "3px solid var(--marigold)" : "1px solid var(--line)" }}>
-            <div style={{ fontSize: 13 }}>{n.text}</div>
-            <div style={{ fontSize: 11, color: "var(--slate)", marginTop: 4 }}>{n.time}</div>
-          </div>
+          <Card
+            key={n.id}
+            onClick={() => markRead(n.id)}
+            className={cn(
+              "p-4 rounded-2xl cursor-pointer transition-all duration-200 border flex items-start gap-3.5",
+              n.unread
+                ? "bg-card border-l-4 border-l-primary border-border/80 shadow-sm"
+                : "bg-card/60 border-border/60 opacity-80"
+            )}
+          >
+            <div className={cn("w-2 h-2 rounded-full mt-1.5 flex-none", n.unread ? "bg-primary animate-ping" : "bg-muted-foreground/30")} />
+            <div className="flex-1">
+              <div className="text-xs sm:text-sm text-foreground leading-relaxed">{n.text}</div>
+              <div className="font-mono text-[10.5px] text-muted-foreground mt-1">{n.time}</div>
+            </div>
+          </Card>
         ))}
       </div>
     </div>
   );
 }
 
-/* ---------------------------------- Profile ------------------------------------------- */
+/* ----------------------------- 11. Profile Dossier ---------------------------- */
 
 function ProfileView({ me, updateMe, data, toast, onNavigate }) {
   const [bio, setBio] = useState(me.bio || "");
@@ -1693,235 +3269,570 @@ function ProfileView({ me, updateMe, data, toast, onNavigate }) {
   const [editing, setEditing] = useState(false);
   const mySaved = data.posts.filter((p) => p.savedBy.includes(me.email));
 
-  function save() { updateMe({ bio, skills: skillsText.split(",").map((s) => s.trim()).filter(Boolean) }); setEditing(false); toast("Profile updated"); }
+  function save() {
+    updateMe({
+      bio,
+      skills: skillsText.split(",").map((s) => s.trim()).filter(Boolean),
+    });
+    setEditing(false);
+    toast("Institutional dossier synchronized");
+  }
 
   return (
-    <div>
-      <SectionHead eyebrow="Student dossier" title="My profile" />
-      <div className="cc-two-col">
-        <div>
-          <div className="cc-card" style={{ overflow: "hidden", marginBottom: 20 }}>
-            <div style={{ height: 60, background: "linear-gradient(120deg,#0F172A,#1E293B)" }} />
-            <div style={{ padding: 16, marginTop: -30 }}>
-              <div style={{ display: "flex", alignItems: "flex-end", gap: 14, flexWrap: "wrap" }}>
-                <div style={{ width: 64, height: 64, borderRadius: 14, border: "3px solid var(--surface)", background: avatarColor(me.name), color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 20 }} className="font-display">{initials(me.name)}</div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><span className="font-display" style={{ fontWeight: 700, fontSize: 18 }}>{me.name}</span><RoleBadge role={me.role} /></div>
-                  <div className="font-mono" style={{ fontSize: 11, color: "var(--slate)", marginTop: 2 }}>#{me.roll} · {me.dept} · {me.email}</div>
-                </div>
-                {!editing && <button className="btn-cc-ghost" onClick={() => setEditing(true)}>Edit profile</button>}
+    <div className="space-y-6">
+      <SectionHead
+        eyebrow="Student Registry"
+        title="My Student Dossier"
+        sub="Verified academic profile, credentials, and listed competencies visible to placement recruiters."
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_310px] gap-6 items-start">
+        <div className="space-y-6">
+          <Card className="rounded-2xl border border-border/80 shadow-md overflow-hidden">
+            <div className="h-28 bg-gradient-to-r from-slate-900 via-primary to-indigo-800 relative">
+              <div className="absolute top-3 right-3 font-mono text-[10px] font-bold text-white/80 bg-black/30 backdrop-blur px-2.5 py-1 rounded-md">
+                TCSC VERIFIED
               </div>
+            </div>
+            <CardContent className="p-6 pt-0 relative">
+              <div className="flex justify-between items-end -mt-12 mb-4 flex-wrap gap-4">
+                <CcAvatar name={me.name} size={76} role={me.role} />
+                {!editing ? (
+                  <Button variant="outline" size="sm" className="rounded-xl font-bold" onClick={() => setEditing(true)}>
+                    Edit Profile
+                  </Button>
+                ) : (
+                  <div className="flex gap-2">
+                    <Button variant="default" size="sm" className="rounded-xl font-bold" onClick={save}>Save</Button>
+                    <Button variant="outline" size="sm" className="rounded-xl" onClick={() => setEditing(false)}>Cancel</Button>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="font-display font-extrabold text-xl text-foreground">{me.name}</h2>
+                  <RoleBadge role={me.role} />
+                </div>
+                <div className="font-mono text-xs text-muted-foreground mt-1">
+                  Roll #{me.roll} · {me.dept} · {me.email}
+                </div>
+              </div>
+
               {!editing ? (
-                <>
-                  <p style={{ fontSize: 13.5, marginTop: 14 }}>{me.bio || "No bio yet — tell people what you're building."}</p>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{(me.skills || []).map((s) => <span key={s} className="cc-chip" style={{ borderColor: "var(--teal)", color: "var(--teal)", background: "var(--surface)" }}><CheckCircle2 size={11} /> {s}</span>)}</div>
-                </>
+                <div className="mt-4">
+                  <p className="text-sm text-foreground/90 leading-relaxed bg-muted/30 p-3.5 rounded-xl border border-border/60">
+                    {me.bio || "No biography added yet."}
+                  </p>
+                  <div className="mt-4">
+                    <div className="font-mono text-[10.5px] uppercase font-bold text-muted-foreground mb-2">
+                      Listed Technical Proficiencies:
+                    </div>
+                    <div className="flex gap-1.5 flex-wrap">
+                      {(me.skills || []).map((s) => (
+                        <Badge key={s} variant="success" className="text-xs py-1 px-2.5 rounded-lg gap-1">
+                          <Check size={11} /> {s}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               ) : (
-                <div style={{ marginTop: 14 }}>
-                  <label className="cc-label">Bio</label>
-                  <textarea className="cc-input" style={{ marginTop: 5, marginBottom: 10 }} value={bio} onChange={(e) => setBio(e.target.value)} />
-                  <label className="cc-label">Skills (comma separated)</label>
-                  <input className="cc-input" style={{ marginTop: 5, marginBottom: 10 }} value={skillsText} onChange={(e) => setSkillsText(e.target.value)} />
-                  <button className="btn-cc-accent" onClick={save}>Save changes</button>
-                  <button className="btn-cc-ghost" style={{ marginLeft: 8 }} onClick={() => setEditing(false)}>Cancel</button>
+                <div className="mt-4 space-y-3">
+                  <div>
+                    <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">
+                      Bio Statement
+                    </label>
+                    <textarea className="cc-textarea" value={bio} onChange={(e) => setBio(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">
+                      Skills (Comma separated)
+                    </label>
+                    <Input value={skillsText} onChange={(e) => setSkillsText(e.target.value)} />
+                  </div>
                 </div>
               )}
-            </div>
-          </div>
-          <h3 className="font-display" style={{ fontWeight: 700, fontSize: 15, marginBottom: 10 }}>Saved posts</h3>
-          {mySaved.length === 0 && <Empty>Posts you save will show up here — tap the bookmark icon on any post.</Empty>}
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {mySaved.map((p) => <div key={p.id} className="cc-card" style={{ padding: 14, fontSize: 13 }}><b>{p.authorName}:</b> {p.text}</div>)}
+            </CardContent>
+          </Card>
+
+          <div>
+            <h3 className="font-display font-bold text-base text-foreground mb-3">Saved Bulletin Posts</h3>
+            {mySaved.length === 0 ? (
+              <Empty title="No saved posts">
+                Save announcements and placement notices to your dossier using the bookmark icon on any post.
+              </Empty>
+            ) : (
+              <div className="space-y-3">
+                {mySaved.map((p) => (
+                  <Card key={p.id} className="p-4 rounded-xl border border-border/80">
+                    <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                      <span className="font-bold text-foreground">{p.authorName}</span>
+                      <span>{p.time}</span>
+                    </div>
+                    <p className="text-xs text-foreground/90">{p.text}</p>
+                  </Card>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="cc-rail">
-          <div className="cc-card cc-rail-card">
-            <div className="cc-rail-title">Account snapshot</div>
-            <div className="cc-rail-row"><span>Roll no.</span><span className="font-mono">#{me.roll}</span></div>
-            <div className="cc-rail-row"><span>Department</span><span>{me.dept}</span></div>
-            <div className="cc-rail-row"><span>Skills listed</span><span className="font-mono" style={{ fontWeight: 700 }}>{(me.skills || []).length}</span></div>
-            <div className="cc-rail-row"><span>Saved posts</span><span className="font-mono" style={{ fontWeight: 700 }}>{mySaved.length}</span></div>
-          </div>
-          <div className="cc-card cc-rail-card">
-            <div className="cc-rail-title">Quick links</div>
-            <button className="btn-cc-ghost" style={{ width: "100%", marginBottom: 8 }} onClick={() => onNavigate && onNavigate("settings")}>Account settings</button>
-            <button className="btn-cc-ghost" style={{ width: "100%" }} onClick={() => onNavigate && onNavigate("skill")}>Skill discovery</button>
-          </div>
+        <div className="space-y-4 sticky top-[76px] hidden lg:block">
+          <Card className="rounded-2xl border border-border/80 p-5 shadow-sm space-y-3">
+            <div className="font-mono text-[11px] font-bold uppercase text-muted-foreground">
+              Institutional Summary
+            </div>
+            {[
+              ["College UID", `#${me.roll}`],
+              ["Department", me.dept],
+              ["Role Privileges", ROLE_META[me.role]?.label || me.role],
+              ["Registered Events", data.myEventIds.length],
+              ["Drive Submissions", data.myApplications.length],
+            ].map(([k, v]) => (
+              <div key={k} className="flex justify-between items-center text-xs py-1 border-b border-border/60 last:border-0">
+                <span className="text-muted-foreground">{k}</span>
+                <span className="font-mono font-bold text-foreground">{v}</span>
+              </div>
+            ))}
+          </Card>
+
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full rounded-xl text-xs font-semibold"
+            onClick={() => onNavigate("settings")}
+          >
+            Manage Privacy & Preferences
+          </Button>
         </div>
       </div>
     </div>
   );
 }
 
-/* --------------------------------- Settings --------------------------------------------- */
+/* ----------------------------- 12. Settings ----------------------------------- */
 
 function SettingsView({ data, persistData, role, setRole, logout, setView, theme, toggleTheme }) {
-  function toggle(key) { persistData((d) => ({ ...d, settings: { ...d.settings, [key]: !d.settings[key] } })); }
-  const notifRows = [["notifEvents", "Event reminders"], ["notifPlacement", "Placement alerts"], ["notifFaculty", "Faculty announcements"], ["notifDM", "Direct messages"], ["notifMarket", "Marketplace activity"]];
-  const privRows = [["privPortfolio", "Show my portfolio to Placement Cell"], ["privEmail", "Show my email on profile"], ["privClubDM", "Allow direct messages from Clubs"]];
+  function toggle(key) {
+    persistData((d) => ({
+      ...d,
+      settings: { ...d.settings, [key]: !d.settings[key] },
+    }));
+  }
+
+  const notifs = [
+    ["notifEvents", "Event Reminders & Pass Releases"],
+    ["notifPlacement", "Placement Drive Alerts & Shortlists"],
+    ["notifFaculty", "Departmental Internal Evaluation Notices"],
+    ["notifDM", "Direct Peer Messages"],
+    ["notifMarket", "Marketplace Inquiry Dispatches"],
+  ];
 
   return (
-    <div>
-      <SectionHead eyebrow="Office admin" title="Settings" sub="Manage your account, privacy and preview role dashboards." />
-      <div className="cc-grid-2">
-        <div className="cc-card" style={{ padding: 16 }}>
-          <h3 className="font-display" style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>Appearance</h3>
-          <p style={{ fontSize: 11.5, color: "var(--slate)", marginBottom: 10 }}>Choose how CampusConnect looks on this device.</p>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button className={theme === "light" ? "btn-cc-primary" : "btn-cc-ghost"} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }} onClick={() => theme !== "light" && toggleTheme()}>
-              <Sun size={14} /> Light
-            </button>
-            <button className={theme === "dark" ? "btn-cc-primary" : "btn-cc-ghost"} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }} onClick={() => theme !== "dark" && toggleTheme()}>
-              <Moon size={14} /> Dark
-            </button>
+    <div className="space-y-6 max-w-4xl mx-auto">
+      <SectionHead
+        eyebrow="System Configuration"
+        title="Settings & Role Perspectives"
+        sub="Customize institutional notifications, privacy boundaries, and preview administrative perspectives."
+      />
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <Card className="p-5 rounded-2xl border border-border/80 shadow-sm">
+          <div className="font-display font-bold text-base text-foreground mb-1">Color Theme & Appearance</div>
+          <p className="text-xs text-muted-foreground mb-4">Choose light architectural chalk or deep obsidian dark mode.</p>
+          <div className="grid grid-cols-2 gap-3">
+            <Button
+              variant={theme === "light" ? "default" : "outline"}
+              className="rounded-xl text-xs font-bold gap-2"
+              onClick={() => theme !== "light" && toggleTheme()}
+            >
+              <Sun size={14} /> Light Mode
+            </Button>
+            <Button
+              variant={theme === "dark" ? "default" : "outline"}
+              className="rounded-xl text-xs font-bold gap-2"
+              onClick={() => theme !== "dark" && toggleTheme()}
+            >
+              <Moon size={14} /> Dark Mode
+            </Button>
           </div>
-        </div>
-        <div className="cc-card" style={{ padding: 16 }}>
-          <h3 className="font-display" style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>Notifications</h3>
-          {notifRows.map(([k, label]) => (
-            <label key={k} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--line)", fontSize: 13 }}>
-              <span>{label}</span><input type="checkbox" checked={data.settings[k]} onChange={() => toggle(k)} />
-            </label>
-          ))}
-        </div>
-        <div className="cc-card" style={{ padding: 16 }}>
-          <h3 className="font-display" style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>Privacy</h3>
-          {privRows.map(([k, label]) => (
-            <label key={k} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--line)", fontSize: 13 }}>
-              <span>{label}</span><input type="checkbox" checked={data.settings[k]} onChange={() => toggle(k)} />
-            </label>
-          ))}
-        </div>
-        <div className="cc-card" style={{ padding: 16, gridColumn: "1 / -1" }}>
-          <h3 className="font-display" style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>Preview as role</h3>
-          <p style={{ fontSize: 11.5, color: "var(--slate)", marginBottom: 10 }}>View-only preview for your demo — doesn't change your account.</p>
-          <div className="cc-grid-4">
+        </Card>
+
+        <Card className="p-5 rounded-2xl border border-border/80 shadow-sm">
+          <div className="font-display font-bold text-base text-foreground mb-1">Simulate Perspective</div>
+          <p className="text-xs text-muted-foreground mb-3">Instantly preview how CampusConnect operates under different roles.</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {Object.entries(ROLE_META).map(([k, v]) => (
-              <button key={k} className={role === k ? "btn-cc-primary" : "btn-cc-ghost"} onClick={() => { setRole(k); setView("home"); }}>{v.label}</button>
+              <button
+                key={k}
+                type="button"
+                onClick={() => setRole(k)}
+                className={cn(
+                  "p-2 rounded-xl text-xs font-semibold text-center border transition-all",
+                  role === k
+                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                    : "bg-muted/40 text-muted-foreground border-border hover:bg-muted"
+                )}
+              >
+                {v.label}
+              </button>
             ))}
           </div>
-          <button className="btn-cc-danger" style={{ width: "100%", marginTop: 14 }} onClick={logout}>Log out</button>
-        </div>
+        </Card>
+
+        <Card className="p-5 rounded-2xl border border-border/80 shadow-sm md:col-span-2">
+          <div className="font-display font-bold text-base text-foreground mb-1">Notification Dispatches</div>
+          <p className="text-xs text-muted-foreground mb-3">Choose which events trigger instant portal notifications.</p>
+          <div className="space-y-2">
+            {notifs.map(([k, label]) => (
+              <label key={k} className="flex justify-between items-center py-2 border-b border-border/60 last:border-0 text-xs text-foreground cursor-pointer">
+                <span>{label}</span>
+                <input
+                  type="checkbox"
+                  checked={data.settings[k]}
+                  onChange={() => toggle(k)}
+                  className="w-4 h-4 rounded text-primary focus:ring-primary cursor-pointer accent-primary"
+                />
+              </label>
+            ))}
+          </div>
+        </Card>
       </div>
     </div>
   );
 }
 
-/* ------------------------------- Role dashboards ------------------------------------------ */
+/* =========================== ROLE-SPECIFIC DASHBOARDS =========================== */
 
-function RoleDashboard({ role, data, persistData, toast, setView }) {
-  if (role === "faculty") return <FacultyDashboard data={data} setView={setView} />;
-  if (role === "club") return <ClubDashboard />;
-  if (role === "placement") return <PlacementDashboard data={data} setView={setView} />;
-  if (role === "admin") return <AdminDashboard toast={toast} />;
+function RoleDashboard({ role, data, persistData, toast, setView, me }) {
+  if (role === "faculty") return <FacultyDashboard data={data} toast={toast} me={me} />;
+  if (role === "club") return <ClubDashboard data={data} toast={toast} />;
+  if (role === "placement") return <PlacementDashboard data={data} setView={setView} toast={toast} />;
+  if (role === "admin") return <AdminDashboard data={data} toast={toast} />;
   return null;
 }
 
-function FacultyDashboard({ data, setView }) {
-  const announcements = data.posts.filter((p) => p.role === "faculty");
-  const batches = [["TY IT — A", 88], ["TY IT — B", 76], ["SY IT — A", 91], ["SY IT — B", 64]];
+function FacultyDashboard({ data, toast, me }) {
+  const [noticeDraft, setNoticeDraft] = useState("");
+
+  function postNotice() {
+    if (!noticeDraft.trim()) return;
+    toast("Departmental notice broadcast to batch");
+    setNoticeDraft("");
+  }
+
   return (
-    <div>
-      <SectionHead eyebrow="Staff desk" title="Faculty dashboard" sub="Publish announcements, manage classes and track participation." action={<button className="btn-cc-accent" onClick={() => setView("home")}>+ New announcement</button>} />
-      <div style={{ display: "flex", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
-        <StatCard label="Students managed" value="186" color="var(--teal)" icon={Users} />
-        <StatCard label="Announcements" value={announcements.length} color="var(--marigold-d)" icon={Bell} />
-        <StatCard label="Avg. participation" value="82%" color="var(--coral)" icon={TrendingUp} />
-      </div>
-      <div className="cc-grid-2">
-        <div className="cc-card" style={{ padding: 16 }}>
-          <h3 className="font-display" style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>Recent announcements</h3>
-          {announcements.map((p) => <div key={p.id} style={{ borderBottom: "1px solid var(--line)", padding: "8px 0", fontSize: 12.5 }}>{p.text}</div>)}
-        </div>
-        <div className="cc-card" style={{ padding: 16 }}>
-          <h3 className="font-display" style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>Batch participation</h3>
-          {batches.map(([b, pct]) => (
-            <div key={b} style={{ marginBottom: 10 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5 }}><span>{b}</span><span className="font-mono">{pct}%</span></div>
-              <div className="cc-progress"><span style={{ width: pct + "%", background: "var(--teal)" }} /></div>
+    <div className="space-y-6">
+      <SectionHead
+        eyebrow="Faculty Directorate"
+        title="Faculty Academic Control"
+        sub="Publish internal lab circulars, track syllabus benchmarks, and review student capstones."
+      />
+
+      {/* BESPOKE FACULTY BRIEFING STRIP */}
+      <div className="cc-briefing-strip">
+        <div className="cc-briefing-primary">
+          <div>
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="font-mono text-[10px] uppercase font-bold text-primary tracking-wider">
+                ACADEMIC LOAD
+              </span>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ClubDashboard() {
-  return (
-    <div>
-      <SectionHead eyebrow="Society ledger" title="Club dashboard" sub="Manage communities, events and member communication." />
-      <div style={{ display: "flex", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
-        <StatCard label="Total members" value="512" color="var(--violet)" icon={Users} />
-        <StatCard label="Active clubs" value={SEED_CLUBS.length} color="var(--marigold-d)" icon={FolderKanban} />
-        <StatCard label="Events this year" value="61" color="var(--teal)" icon={Calendar} />
-      </div>
-      <div className="cc-card" style={{ overflowX: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, minWidth: 480 }}>
-          <thead><tr style={{ textAlign: "left", color: "var(--slate)", fontSize: 11.5, borderBottom: "1px solid var(--line)" }}><th style={{ padding: 12 }}>Club</th><th>Coordinator</th><th>Members</th><th>Events/yr</th></tr></thead>
-          <tbody>{SEED_CLUBS.map((c) => <tr key={c.name} style={{ borderBottom: "1px solid var(--line)" }}><td style={{ padding: 12, fontWeight: 700 }}>{c.name}</td><td>{c.coordinator}</td><td>{c.members}</td><td>{c.events}</td></tr>)}</tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-function PlacementDashboard({ data, setView }) {
-  return (
-    <div>
-      <SectionHead eyebrow="T&P control room" title="Placement Cell dashboard" sub="Post opportunities, search talent and track drive performance." action={<button className="btn-cc-accent" onClick={() => setView("placement")}>Manage drives</button>} />
-      <div className="cc-grid-4" style={{ marginBottom: 16 }}>
-        <StatCard label="Open drives" value={data.jobs.length} color="var(--coral)" icon={Briefcase} />
-        <StatCard label="Total applicants" value={data.jobs.reduce((s, j) => s + j.applicants, 0)} color="var(--marigold-d)" icon={Users} />
-        <StatCard label="Placed this year" value="112" color="var(--teal)" icon={Award} />
-        <StatCard label="Avg. CTC" value="₹5.4 LPA" color="var(--ink)" icon={TrendingUp} />
-      </div>
-      <h3 className="font-display" style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>Top skill matches</h3>
-      <div className="cc-grid-2">
-        {SEED_SKILL_STUDENTS.slice(0, 4).map((s) => (
-          <div key={s.roll} className="cc-card" style={{ padding: 14 }}>
-            <div style={{ fontWeight: 700, fontSize: 13 }}>{s.name}</div>
-            <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 6 }}>{s.skills.map((sk) => <span key={sk} className="cc-chip">{sk}</span>)}</div>
+            <div className="font-display text-3xl font-black text-foreground">3 Assigned Batches</div>
+            <div className="text-xs text-muted-foreground mt-1">
+              184 Total Enrolled Students · TY B.Sc. IT Semester V
+            </div>
           </div>
-        ))}
+          <div className="mt-4 pt-3 border-t border-border/60 flex items-center gap-3 text-xs font-mono text-muted-foreground">
+            <span>Room: IT Lab 3</span>
+            <span>·</span>
+            <span>Office Hours: 2:00 – 4:00 PM</span>
+          </div>
+        </div>
+
+        <div className="cc-briefing-secondary">
+          <div>
+            <div className="font-mono text-[10.5px] uppercase text-muted-foreground">Lab Evaluations</div>
+            <div className="font-display text-2xl font-black text-foreground mt-0.5">4 Scheduled</div>
+            <div className="text-[11px] text-primary font-medium">Units 1 – 4</div>
+          </div>
+          <div>
+            <div className="font-mono text-[10.5px] uppercase text-muted-foreground">Capstones</div>
+            <div className="font-display text-2xl font-black text-foreground mt-0.5">12 Guided</div>
+            <div className="text-[11px] text-muted-foreground">All teams active</div>
+          </div>
+          <div>
+            <div className="font-mono text-[10.5px] uppercase text-muted-foreground">Syllabus Pace</div>
+            <div className="font-display text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5">76.7%</div>
+            <div className="text-[11px] text-muted-foreground">On target</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <Card className="p-5 rounded-2xl border border-border/80 shadow-sm">
+          <div className="font-display font-bold text-base text-foreground mb-1">Broadcast Department Circular</div>
+          <p className="text-xs text-muted-foreground mb-3">Sends high-priority bulletin to enrolled TY B.Sc. IT students.</p>
+          <textarea
+            className="cc-textarea"
+            placeholder="e.g. Laboratory practical submission deadline moved to Monday 10:00 AM…"
+            value={noticeDraft}
+            onChange={(e) => setNoticeDraft(e.target.value)}
+          />
+          <Button variant="default" size="sm" className="mt-3 rounded-xl font-bold" onClick={postNotice}>
+            Broadcast Circular
+          </Button>
+        </Card>
+
+        <Card className="p-5 rounded-2xl border border-border/80 shadow-sm space-y-3">
+          <div className="font-display font-bold text-base text-foreground">Semester V Syllabus Benchmarks</div>
+          {[
+            ["Database Systems & Query Profiling", 85],
+            ["Linux System Administration", 70],
+            ["Advanced Web Architecture (React + Node)", 92],
+            ["Software Testing & Automation", 60],
+          ].map(([subject, pct]) => (
+            <div key={subject} className="space-y-1">
+              <div className="flex justify-between text-xs">
+                <span className="font-medium text-foreground">{subject}</span>
+                <span className="font-mono text-muted-foreground">{pct}%</span>
+              </div>
+              <ProgressBar value={pct} color="hsl(160 84% 39%)" />
+            </div>
+          ))}
+        </Card>
       </div>
     </div>
   );
 }
 
-function AdminDashboard({ toast }) {
-  const [flagged, setFlagged] = useState([]);
+function ClubDashboard({ data, toast }) {
   return (
-    <div>
-      <SectionHead eyebrow="System registrar" title="Admin dashboard" sub="Platform-wide analytics, user management and moderation." />
-      <div className="cc-grid-4" style={{ marginBottom: 16 }}>
-        <StatCard label="Total users" value="1,842" color="var(--ink)" icon={Users} />
-        <StatCard label="Daily active" value="612" color="var(--teal)" icon={Activity} />
-        <StatCard label="Pending reports" value="3" color="var(--coral)" icon={ShieldAlert} />
-        <StatCard label="Uptime" value="99.9%" color="var(--marigold-d)" icon={CheckCircle2} />
+    <div className="space-y-6">
+      <SectionHead
+        eyebrow="Societies Council"
+        title="Club & Society Coordinator"
+        sub="Organize campus competitions, track registered memberships, and review event venues."
+      />
+
+      <div className="cc-briefing-strip">
+        <div className="cc-briefing-primary">
+          <div>
+            <span className="font-mono text-[10px] uppercase font-bold text-primary tracking-wider block mb-1">
+              CAMPUS SOCIETIES
+            </span>
+            <div className="font-display text-3xl font-black text-foreground">{SEED_CLUBS.length} Active Bodies</div>
+            <div className="text-xs text-muted-foreground mt-1">575 Registered Student Members across departments</div>
+          </div>
+          <div className="mt-4 pt-3 border-t border-border/60 text-xs font-mono text-muted-foreground">
+            Flagship Event: RoboWars 2026 (July)
+          </div>
+        </div>
+
+        <div className="cc-briefing-secondary">
+          <div>
+            <div className="font-mono text-[10.5px] uppercase text-muted-foreground">Events Hosted</div>
+            <div className="font-display text-2xl font-black text-foreground mt-0.5">73 Symposia</div>
+          </div>
+          <div>
+            <div className="font-mono text-[10.5px] uppercase text-muted-foreground">Total Budget</div>
+            <div className="font-display text-2xl font-black text-foreground mt-0.5">₹4.8 Lakh</div>
+          </div>
+          <div>
+            <div className="font-mono text-[10.5px] uppercase text-muted-foreground">Audit Status</div>
+            <div className="font-display text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5">Approved</div>
+          </div>
+        </div>
       </div>
-      <div className="cc-grid-2">
-        <div className="cc-card" style={{ padding: 16 }}>
-          <h3 className="font-display" style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>User management</h3>
+
+      <Card className="rounded-2xl border border-border/80 shadow-sm overflow-hidden">
+        <div className="p-4 border-b border-border/60 font-display font-bold text-sm text-foreground">
+          Recognized Student Societies
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs text-left">
+            <thead className="bg-muted/40 font-mono text-[10.5px] uppercase text-muted-foreground border-b border-border">
+              <tr>
+                <th className="p-3.5">Society Name</th>
+                <th className="p-3.5">Category</th>
+                <th className="p-3.5">Coordinator</th>
+                <th className="p-3.5">Members</th>
+                <th className="p-3.5">Annual Events</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {SEED_CLUBS.map((c) => (
+                <tr key={c.name} className="hover:bg-muted/30 transition-colors">
+                  <td className="p-3.5 font-bold text-foreground">{c.name}</td>
+                  <td className="p-3.5"><Badge variant="outline">{c.badge}</Badge></td>
+                  <td className="p-3.5 text-muted-foreground">{c.coordinator}</td>
+                  <td className="p-3.5 font-mono text-foreground font-semibold">{c.members}</td>
+                  <td className="p-3.5 font-mono text-foreground font-semibold">{c.events}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function PlacementDashboard({ data, setView, toast }) {
+  return (
+    <div className="space-y-6">
+      <SectionHead
+        eyebrow="Corporate Relations"
+        title="Placement Cell Control Room"
+        sub="Track corporate recruitment drives, applicant pipelines, and batch CTC distribution."
+        action={
+          <Button variant="default" size="sm" className="rounded-xl font-bold" onClick={() => setView("placement")}>
+            Manage Open Drives
+          </Button>
+        }
+      />
+
+      <div className="cc-briefing-strip">
+        <div className="cc-briefing-primary">
+          <div>
+            <span className="font-mono text-[10px] uppercase font-bold text-primary tracking-wider block mb-1">
+              RECRUITMENT INDEX
+            </span>
+            <div className="font-display text-3xl font-black text-foreground">94.2% Batch Placed</div>
+            <div className="text-xs text-muted-foreground mt-1">128 Total Offers Extended · Batch 2026-27</div>
+          </div>
+          <div className="mt-4 pt-3 border-t border-border/60 text-xs font-mono text-muted-foreground">
+            Top Recruiter: Infosys Springboard (45 openings)
+          </div>
+        </div>
+
+        <div className="cc-briefing-secondary">
+          <div>
+            <div className="font-mono text-[10.5px] uppercase text-muted-foreground">Active Drives</div>
+            <div className="font-display text-2xl font-black text-foreground mt-0.5">{data.jobs.length} Open</div>
+          </div>
+          <div>
+            <div className="font-mono text-[10.5px] uppercase text-muted-foreground">Top CTC</div>
+            <div className="font-display text-2xl font-black text-amber-600 dark:text-amber-400 mt-0.5">₹14.2 LPA</div>
+          </div>
+          <div>
+            <div className="font-mono text-[10.5px] uppercase text-muted-foreground">Avg Package</div>
+            <div className="font-display text-2xl font-black text-foreground mt-0.5">₹5.8 LPA</div>
+          </div>
+        </div>
+      </div>
+
+      <Card className="rounded-2xl border border-border/80 shadow-sm p-5">
+        <div className="font-display font-bold text-sm text-foreground mb-3">Top Matched Student Profiles</div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {SEED_SKILL_STUDENTS.slice(0, 4).map((s) => (
+            <div key={s.roll} className="p-3 rounded-xl border border-border/60 bg-muted/20 flex justify-between items-center">
+              <div>
+                <div className="font-bold text-xs text-foreground">{s.name}</div>
+                <div className="font-mono text-[10px] text-muted-foreground">Roll #{s.roll} · {s.dept}</div>
+                <div className="flex gap-1 flex-wrap mt-1.5">
+                  {s.skills.slice(0, 3).map((sk) => (
+                    <Badge key={sk} variant="outline" className="text-[9px] px-1.5 py-0">{sk}</Badge>
+                  ))}
+                </div>
+              </div>
+              <Button variant="outline" size="sm" className="rounded-xl text-[11px] h-7" onClick={() => toast(`Dossier fetched for ${s.name}`)}>
+                Dossier
+              </Button>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function AdminDashboard({ data, toast }) {
+  const [flagged, setFlagged] = useState([]);
+
+  return (
+    <div className="space-y-6">
+      <SectionHead
+        eyebrow="System Governance"
+        title="Central Administrator Console"
+        sub="Platform telemetry, user registry moderation, and security incident queues."
+      />
+
+      <div className="cc-briefing-strip">
+        <div className="cc-briefing-primary">
+          <div>
+            <span className="font-mono text-[10px] uppercase font-bold text-primary tracking-wider block mb-1">
+              TELEMETRY CORE
+            </span>
+            <div className="font-display text-3xl font-black text-foreground">99.98% Gateway Uptime</div>
+            <div className="text-xs text-muted-foreground mt-1">1,842 Registered Identities · 640 Sessions Today</div>
+          </div>
+          <div className="mt-4 pt-3 border-t border-border/60 text-xs font-mono text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span>Campus Cluster Status: Healthy</span>
+          </div>
+        </div>
+
+        <div className="cc-briefing-secondary">
+          <div>
+            <div className="font-mono text-[10.5px] uppercase text-muted-foreground">Pending Audits</div>
+            <div className="font-display text-2xl font-black text-amber-600 dark:text-amber-400 mt-0.5">2 Items</div>
+          </div>
+          <div>
+            <div className="font-mono text-[10.5px] uppercase text-muted-foreground">Auth Domain</div>
+            <div className="font-display text-xl font-black text-foreground mt-0.5">@tcsc.edu.in</div>
+          </div>
+          <div>
+            <div className="font-mono text-[10.5px] uppercase text-muted-foreground">Encryption</div>
+            <div className="font-display text-xl font-black text-foreground mt-0.5">TLS 1.3 Active</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <Card className="p-5 rounded-2xl border border-border/80 shadow-sm space-y-3">
+          <div className="font-display font-bold text-sm text-foreground">User Registry Audit</div>
           {SEED_SKILL_STUDENTS.map((s) => (
-            <div key={s.roll} style={{ display: "flex", alignItems: "center", gap: 10, borderBottom: "1px solid var(--line)", padding: "7px 0" }}>
-              <Avatar name={s.name} size={28} />
-              <div style={{ flex: 1, fontSize: 12.5 }}>{s.name} <span className="font-mono" style={{ fontSize: 10.5, color: "var(--slate)" }}>#{s.roll}</span></div>
-              <button disabled={flagged.includes(s.roll)} className="cc-chip" style={{ color: "var(--coral)", borderColor: "var(--coral)", cursor: "pointer", background: "var(--surface)" }} onClick={() => { setFlagged((f) => [...f, s.roll]); toast("User flagged for review"); }}>
-                {flagged.includes(s.roll) ? "Flagged" : "Flag"}
-              </button>
+            <div key={s.roll} className="flex justify-between items-center py-1.5 border-b border-border/60 last:border-0 text-xs">
+              <div className="flex items-center gap-2">
+                <CcAvatar name={s.name} size={28} />
+                <div>
+                  <div className="font-semibold text-foreground">{s.name}</div>
+                  <div className="font-mono text-[10px] text-muted-foreground">#{s.roll} · {s.dept}</div>
+                </div>
+              </div>
+              <Button
+                variant={flagged.includes(s.roll) ? "destructive" : "outline"}
+                size="sm"
+                className="rounded-lg text-[11px] h-7"
+                onClick={() => {
+                  setFlagged((f) => [...f, s.roll]);
+                  toast("User marked for compliance audit");
+                }}
+              >
+                {flagged.includes(s.roll) ? "Auditing" : "Audit"}
+              </Button>
             </div>
           ))}
-        </div>
-        <div className="cc-card" style={{ padding: 16 }}>
-          <h3 className="font-display" style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>Moderation queue</h3>
-          {["Marketplace listing reported as spam", "Lost & Found duplicate entry", "Post flagged: inappropriate language"].map((m) => (
-            <div key={m} style={{ display: "flex", justifyContent: "space-between", borderBottom: "1px solid var(--line)", padding: "7px 0", fontSize: 12.5, gap: 8 }}>
-              <span>{m}</span><button className="btn-cc-ghost" style={{ padding: "4px 10px", fontSize: 11.5 }} onClick={() => toast("Reviewed")}>Review</button>
+        </Card>
+
+        <Card className="p-5 rounded-2xl border border-border/80 shadow-sm space-y-3">
+          <div className="font-display font-bold text-sm text-foreground">Campus Moderation Queue</div>
+          {[
+            "Marketplace item reported: Duplicate listing",
+            "Lost & Found verification mismatch",
+            "Broadcast bulletin permission request: Tech Council",
+          ].map((item, idx) => (
+            <div key={idx} className="p-3 rounded-xl border border-border/60 bg-muted/20 flex justify-between items-center text-xs">
+              <span className="text-foreground/90">{item}</span>
+              <Button variant="outline" size="sm" className="rounded-lg text-[11px] h-7" onClick={() => toast("Reviewed & cleared")}>
+                Clear
+              </Button>
             </div>
           ))}
-        </div>
+        </Card>
       </div>
     </div>
   );
