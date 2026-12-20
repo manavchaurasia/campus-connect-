@@ -26,6 +26,9 @@ import dashboardRoutes from "./src/routes/dashboardRoutes.js";
 dotenv.config();
 
 const app = express();
+if (process.env.VERCEL) {
+  app.set("trust proxy", 1);
+}
 
 // Security & logging middleware
 const allowedOrigins = [
@@ -61,6 +64,7 @@ const authLimiter = rateLimit({
   max: 100,
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { forwardedHeader: false },
   message: { success: false, message: "Too many auth requests, please try again shortly." },
 });
 
