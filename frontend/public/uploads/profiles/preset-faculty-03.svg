@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="bg22" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EC4899"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <clipPath id="clip22">
+      <circle cx="100" cy="100" r="100"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#clip22)">
+    <rect width="200" height="200" fill="url(#bg22)"/>
+    <circle cx="165" cy="35" r="45" fill="#ffffff" opacity="0.12"/>
+    <circle cx="30" cy="175" r="40" fill="#ffffff" opacity="0.1"/>
+    
+    <path d="M36 205 C38 156 64 142 100 142 C136 142 162 156 164 205 Z" fill="#9D174D"/>
+    <polygon points="100,152 110,168 100,185 90,168" fill="#FCAF45"/>
+    <rect x="87" y="122" width="26" height="28" rx="10" fill="#F9D6BE"/>
+    <circle cx="58" cy="96" r="8" fill="#F9D6BE"/>
+    <circle cx="142" cy="96" r="8" fill="#F9D6BE"/>
+    <ellipse cx="100" cy="94" rx="40" ry="44" fill="#F9D6BE"/>
+    <circle cx="82" cy="94" r="4.2" fill="#1F1B24"/>
+    <circle cx="118" cy="94" r="4.2" fill="#1F1B24"/>
+    <circle cx="83.4" cy="92.6" r="1.4" fill="#FFFFFF"/>
+    <circle cx="119.4" cy="92.6" r="1.4" fill="#FFFFFF"/>
+    <path d="M88 113 Q100 123 112 113" fill="none" stroke="#7C3A2D" stroke-width="3" stroke-linecap="round"/>
+    <rect x="70" y="86" width="24" height="16" rx="5" fill="none" stroke="#1E1B24" stroke-width="2.6"/>
+       <rect x="106" y="86" width="24" height="16" rx="5" fill="none" stroke="#1E1B24" stroke-width="2.6"/>
+       <line x1="94" y1="93" x2="106" y2="93" stroke="#1E1B24" stroke-width="2.6"/>
+    <path d="M58 82 Q62 40 104 42 Q142 44 142 82 Q122 54 96 58 Q74 60 58 82 Z" fill="#1F1B24"/>
+  </g>
+</svg>

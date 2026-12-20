@@ -76,7 +76,16 @@ export async function uploadImageAsset(buffer, { folder = "general", mimeType = 
     };
   }
 
-  // Persistent local disk storage fallback when Cloudinary credentials are not configured
+  if (process.env.VERCEL) {
+    const err = new Error(
+      "Cloudinary credentials (CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET) must be configured in Vercel Environment Variables for cloud image uploads."
+    );
+    err.statusCode = 503;
+    err.code = "CLOUDINARY_NOT_CONFIGURED";
+    throw err;
+  }
+
+  // Persistent local disk storage fallback when Cloudinary credentials are not configured locally
   const ext = extFromMime(mimeType, originalName);
   const fileName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${ext}`;
   const targetDir = path.join(UPLOADS_ROOT, safeFolder);

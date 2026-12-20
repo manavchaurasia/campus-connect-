@@ -2,6 +2,18 @@ import React, { useState, useEffect } from "react";
 import { ImageOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+function resolveMediaUrl(src) {
+  if (!src || typeof src !== "string") return src;
+  if (
+    typeof window !== "undefined" &&
+    window.location.hostname !== "localhost" &&
+    src.startsWith("http://localhost:5000/uploads/")
+  ) {
+    return src.replace("http://localhost:5000", "");
+  }
+  return src;
+}
+
 export default function SafeImage({
   src,
   alt = "Campus image",
@@ -10,12 +22,13 @@ export default function SafeImage({
   onClick,
 }) {
   const [failed, setFailed] = useState(false);
+  const resolvedSrc = resolveMediaUrl(src);
 
   useEffect(() => {
     setFailed(false);
-  }, [src]);
+  }, [resolvedSrc]);
 
-  if (!src || failed) {
+  if (!resolvedSrc || failed) {
     return (
       <div
         className={cn(
@@ -31,7 +44,7 @@ export default function SafeImage({
 
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       onError={() => setFailed(true)}
       onClick={onClick}

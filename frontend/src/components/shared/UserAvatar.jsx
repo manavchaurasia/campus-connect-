@@ -2,6 +2,18 @@ import React, { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { avatarColor, initials } from "@/utils";
 
+function resolveAvatarUrl(src) {
+  if (!src || typeof src !== "string") return src;
+  if (
+    typeof window !== "undefined" &&
+    window.location.hostname !== "localhost" &&
+    src.startsWith("http://localhost:5000/uploads/")
+  ) {
+    return src.replace("http://localhost:5000", "");
+  }
+  return src;
+}
+
 export default function UserAvatar({
   name,
   src,
@@ -10,12 +22,13 @@ export default function UserAvatar({
   className = "",
 }) {
   const [imgError, setImgError] = useState(false);
+  const resolvedSrc = resolveAvatarUrl(src);
 
   useEffect(() => {
     setImgError(false);
-  }, [src]);
+  }, [resolvedSrc]);
 
-  const showImg = Boolean(src) && !imgError;
+  const showImg = Boolean(resolvedSrc) && !imgError;
 
   const inner = (
     <div
@@ -33,7 +46,7 @@ export default function UserAvatar({
     >
       {showImg ? (
         <img
-          src={src}
+          src={resolvedSrc}
           alt={name || "User avatar"}
           className="w-full h-full object-cover"
           onError={() => setImgError(true)}

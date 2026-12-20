@@ -1,6 +1,9 @@
-import { isDbConnected } from "../config/db.js";
+import connectDB, { isDbConnected } from "../config/db.js";
 
-export function requireDb(req, res, next) {
+export async function requireDb(req, res, next) {
+  if (!isDbConnected()) {
+    await connectDB();
+  }
   if (!isDbConnected()) {
     return res.status(503).json({
       success: false,
