@@ -48,6 +48,13 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        ig: {
+          purple: "#833AB4",
+          pink: "#E1306C",
+          red: "#FD1D1D",
+          orange: "#F77737",
+          yellow: "#FCAF45",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -55,7 +62,9 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       boxShadow: {
-        xs: "0 1px 2px 0 rgb(0 0 0 / 0.04)",
+        xs: "0 1px 2px 0 rgb(131 58 180 / 0.05)",
+        ig: "0 8px 24px -4px rgba(225, 48, 108, 0.22), 0 4px 10px -2px rgba(131, 58, 180, 0.14)",
+        "ig-card": "0 4px 20px -4px rgba(15, 23, 42, 0.06)",
       },
       fontFamily: {
         sans: ["'Plus Jakarta Sans'", "Inter", "-apple-system", "sans-serif"],
@@ -63,14 +72,6 @@ export default {
         mono: ["'JetBrains Mono'", "monospace"],
       },
       keyframes: {
-        "accordion-down": {
-          from: { height: 0 },
-          to: { height: "var(--radix-accordion-content-height)" },
-        },
-        "accordion-up": {
-          from: { height: "var(--radix-accordion-content-height)" },
-          to: { height: 0 },
-        },
         "slide-up": {
           from: { opacity: 0, transform: "translateY(8px)" },
           to: { opacity: 1, transform: "translateY(0)" },
@@ -79,17 +80,10 @@ export default {
           from: { opacity: 0 },
           to: { opacity: 1 },
         },
-        "shimmer": {
-          from: { backgroundPosition: "200% 0" },
-          to: { backgroundPosition: "-200% 0" },
-        },
       },
       animation: {
-        "accordion-down": "accordion-down 0.2s ease-out",
-        "accordion-up": "accordion-up 0.2s ease-out",
-        "slide-up": "slide-up 0.25s ease both",
+        "slide-up": "slide-up 0.24s cubic-bezier(0.16, 1, 0.3, 1) both",
         "fade-in": "fade-in 0.2s ease both",
-        "shimmer": "shimmer 3s ease-in-out infinite",
       },
     },
   },

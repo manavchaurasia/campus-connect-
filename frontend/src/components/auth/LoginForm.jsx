@@ -1,28 +1,107 @@
-import { useState } from "react";
+import React, { useState } from "react";
+import { ArrowRight, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { resolveInstitution } from "@/institutionConfig";
 
 export default function LoginForm({ onLogin, setAuthStep }) {
-  const [email, setEmail] = useState("parth.gupta@tcsc.edu.in");
-  const [password, setPassword] = useState("campus123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const detectedInst = resolveInstitution(email);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setErrorMsg("");
+    if (!email.trim() || !password) {
+      setErrorMsg("Please enter your institutional email and password.");
+      return;
+    }
+    setSubmitting(true);
+    const res = await onLogin(email.trim(), password);
+    setSubmitting(false);
+    if (res && !res.success) {
+      setErrorMsg(res.message || "Invalid email or password");
+    }
+  }
+
   return (
-    <form onSubmit={(e) => { e.preventDefault(); onLogin(email, password); }}>
-      <h2 className="font-display" style={{ fontWeight: 800, fontSize: 23, color: "var(--ink)" }}>Sign in</h2>
-      <p style={{ fontSize: 13.5, color: "var(--slate)", marginTop: 4 }}>Use your institutional email to continue.</p>
-      <div style={{ marginTop: 22 }}>
-        <label className="cc-label">College email</label>
-        <input required type="email" className="cc-input" style={{ marginTop: 5 }} value={email} onChange={(e) => setEmail(e.target.value)} />
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div>
+        <h2 className="text-xl font-extrabold text-foreground tracking-tight">Sign in to CampusConnect</h2>
+        <p className="text-muted-foreground text-xs mt-1">
+          {detectedInst && detectedInst.id !== "generic" ? (
+            <span>
+              Institutional Workspace: <strong className="text-foreground font-semibold">{detectedInst.name}</strong>
+            </span>
+          ) : (
+            "Enter your institutional credentials to access your campus portal."
+          )}
+        </p>
       </div>
-      <div style={{ marginTop: 12 }}>
-        <label className="cc-label">Password</label>
-        <input required type="password" className="cc-input" style={{ marginTop: 5 }} value={password} onChange={(e) => setPassword(e.target.value)} />
+
+      {errorMsg && (
+        <div className="flex items-center gap-2 text-xs font-medium text-[#FD1D1D] bg-[#FD1D1D]/10 border border-[#FD1D1D]/25 rounded-xl px-3 py-2.5">
+          <AlertCircle size={14} className="flex-none" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      <div className="space-y-3.5 pt-1">
+        <div>
+          <label className="text-xs font-semibold text-foreground block mb-1.5">
+            Institutional Email Address
+          </label>
+          <Input
+            required
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="name@institution.edu.in"
+            className="h-10"
+            autoComplete="email"
+          />
+        </div>
+        <div>
+          <div className="flex justify-between items-center mb-1.5">
+            <label className="text-xs font-semibold text-foreground">Password</label>
+            <button
+              type="button"
+              onClick={() => setAuthStep("forgot")}
+              className="text-xs text-[#E1306C] hover:underline font-medium"
+            >
+              Forgot password?
+            </button>
+          </div>
+          <Input
+            required
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Enter your password"
+            className="h-10"
+            autoComplete="current-password"
+          />
+        </div>
       </div>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginTop: 12 }}>
-        <label style={{ display: "flex", gap: 6, alignItems: "center", color: "var(--slate)" }}><input type="checkbox" defaultChecked /> Keep me signed in</label>
-        <a href="#" onClick={(e) => { e.preventDefault(); setAuthStep("forgot"); }} style={{ fontWeight: 600, color: "var(--ink)" }}>Forgot password?</a>
+
+      <Button type="submit" disabled={submitting} className="w-full h-10 text-xs font-bold gap-2 mt-2">
+        <span>{submitting ? "Authenticating..." : "Sign in"}</span>
+        <ArrowRight size={14} />
+      </Button>
+
+      <div className="pt-2 text-center text-xs text-muted-foreground">
+        New to CampusConnect?{" "}
+        <button
+          type="button"
+          onClick={() => setAuthStep("register")}
+          className="font-bold text-[#E1306C] hover:underline"
+        >
+          Create institutional account
+        </button>
       </div>
-      <button className="btn-cc-primary" style={{ width: "100%", marginTop: 18 }}>Sign in</button>
-      <p style={{ fontSize: 11.5, textAlign: "center", color: "var(--slate)", marginTop: 12 }}>Demo account pre-filled — or create your own below.</p>
-      <p style={{ fontSize: 11.5, textAlign: "center", color: "var(--slate)", marginTop: 4 }}>Admin demo login: <span className="font-mono">admin@tcsc.edu.in</span> / <span className="font-mono">admin123</span></p>
-      <p style={{ fontSize: 13.5, textAlign: "center", marginTop: 16 }}>New here? <a href="#" onClick={(e) => { e.preventDefault(); setAuthStep("register"); }} style={{ fontWeight: 700, color: "var(--marigold-d)" }}>Create an account</a></p>
     </form>
   );
 }

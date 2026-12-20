@@ -16,6 +16,7 @@ const eventSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
+      index: true,
     },
     date: {
       type: String,
@@ -46,25 +47,28 @@ const eventSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
-    tags: [
-      {
-        type: String,
-      },
-    ],
+    tags: [{ type: String }],
     bannerUrl: {
       type: String,
-      default: "",
+      default: null,
+    },
+    bannerPublicId: {
+      type: String,
+      default: null,
     },
     status: {
       type: String,
       enum: ["upcoming", "ongoing", "completed", "cancelled"],
       default: "upcoming",
+      index: true,
     },
   },
   {
     timestamps: true,
   }
 );
+
+eventSchema.index({ createdAt: -1 });
 
 const Event = mongoose.model("Event", eventSchema);
 

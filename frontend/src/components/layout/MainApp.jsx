@@ -1,152 +1,324 @@
-import { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Home,
   Compass,
   Calendar,
   Briefcase,
+  UserCheck,
   Bell,
-  Settings as SettingsIcon,
-  LayoutDashboard,
-  ShieldCheck,
-  Plus,
+  Sun,
+  Moon,
   LogOut,
   Menu,
   ChevronLeft,
-  Sparkles,
-  Sun,
-  Moon
+  Image as ImageIcon,
 } from "lucide-react";
-import RoleDashboard from "../dashboards/RoleDashboard";
-import EventsView from "../pages/EventsView";
-import ExplorePeople from "../pages/ExplorePeople";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { getNavSections, ROLE_META } from "@/constants";
+import { resolveInstitution } from "@/institutionConfig";
+import { apiGetNotifications } from "@/api";
+import CampusLogo from "../shared/CampusLogo";
+import UserAvatar from "../shared/UserAvatar";
+import RoleBadge from "../shared/RoleBadge";
+import ToastWrap from "../shared/ToastWrap";
+
 import HomeFeed from "../pages/HomeFeed";
-import LostFoundView from "../pages/LostFoundView";
+import ExplorePeople from "../pages/ExplorePeople";
+import EventsView from "../pages/EventsView";
+import PlacementView from "../pages/PlacementView";
+import SkillDiscovery from "../pages/SkillDiscovery";
+import ProjectsView from "../pages/ProjectsView";
+import GalleryView from "../pages/GalleryView";
 import MarketView from "../pages/MarketView";
+import LostFoundView from "../pages/LostFoundView";
 import MessagesView from "../pages/MessagesView";
 import NotificationsView from "../pages/NotificationsView";
-import PlacementView from "../pages/PlacementView";
 import ProfileView from "../pages/ProfileView";
-import ProjectsView from "../pages/ProjectsView";
 import SettingsView from "../pages/SettingsView";
-import SkillDiscovery from "../pages/SkillDiscovery";
-import Avatar from "../shared/Avatar";
-import ToastWrap from "../shared/ToastWrap";
-import { NAV_ITEMS, ROLE_META } from "../../constants";
+import RoleDashboard from "../dashboards/RoleDashboard";
 
-export default function MainApp({ me, updateMe, role, setRole, data, persistData, logout, toast, toasts, theme, toggleTheme, users, deleteUser }) {
-  const [view, setView] = useState("home");
+export default function MainApp({
+  me,
+  updateMe,
+  logout,
+  toast,
+  toasts,
+  theme,
+  toggleTheme,
+}) {
+  const role = me?.role || "student";
+  const [view, setView] = useState(role === "student" ? "home" : "dashboard");
   const [navOpen, setNavOpen] = useState(false);
-  const unreadCount = data.notifications.filter((n) => n.unread).length;
-  const showDashboard = role !== "student";
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [activeThreadId, setActiveThreadId] = useState(null);
 
-  function go(v) { setView(v); setNavOpen(false); }
+  const currentInst = resolveInstitution(me);
+  const navSections = getNavSections(role);
+
+  const refreshUnread = useCallback(async () => {
+    const res = await apiGetNotifications();
+    if (res?.success) {
+      setUnreadCount((res.data || []).filter((n) => n.unread).length);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshUnread();
+  }, [refreshUnread]);
+
+  function go(nextView) {
+    setView(nextView);
+    setNavOpen(false);
+  }
 
   return (
-    <div style={{ minHeight: "100vh", width: "100%" }}>
+    <div className="min-h-screen w-full bg-background flex flex-col font-sans">
       <ToastWrap toasts={toasts} />
 
-      {/* Topbar */}
-      <div style={{ position: "sticky", top: 0, zIndex: 50, background: "var(--chalk)", borderBottom: "1px solid var(--line)", padding: "10px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <button className="btn-cc-ghost cc-mobile-only" style={{ padding: "7px 9px" }} onClick={() => setNavOpen((o) => !o)}>
-            {navOpen ? <ChevronLeft size={16} /> : <Menu size={16} />}
-          </button>
-          <div className="font-display" style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, fontSize: 15, letterSpacing: "-.01em" }}>
-            <div style={{ width: 26, height: 26, borderRadius: 7, background: "#2563EB", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 7l8-4 8 4-8 4-8-4z" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+      {/* Top Header */}
+      <header className="sticky top-0 z-50 h-15 bg-card/85 backdrop-blur-md border-b border-border px-4 sm:px-6 flex items-center justify-between shadow-xs py-2.5">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="cc-mobile-only h-9 w-9"
+            onClick={() => setNavOpen((o) => !o)}
+          >
+            {navOpen ? <ChevronLeft size={18} /> : <Menu size={18} />}
+          </Button>
+
+          <div
+            className="flex items-center gap-3 cursor-pointer"
+            onClick={() => go(role === "student" ? "home" : "dashboard")}
+          >
+            <CampusLogo size={30} />
+            <div className="hidden sm:flex items-center gap-2.5">
+              <span className="h-4 w-px bg-border" />
+              <span
+                className="text-xs font-medium text-muted-foreground max-w-[240px] truncate"
+                title={currentInst.name}
+              >
+                {currentInst.name}
+              </span>
             </div>
-            CampusConnect
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <button className="btn-cc-ghost" style={{ padding: "7px 9px", display: "flex", alignItems: "center" }} onClick={toggleTheme} title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
+
+        <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full ig-gradient-soft border border-[#E1306C]/15 text-xs">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+          <span className="font-semibold text-foreground">Live Database</span>
+          <span className="text-border">·</span>
+          <span className="text-muted-foreground">
+            {new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 sm:gap-3">
+          <RoleBadge role={role} />
+
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleTheme}
+            className="h-9 w-9 text-muted-foreground hover:text-foreground"
+            title={theme === "dark" ? "Switch to Light mode" : "Switch to Dark mode"}
+          >
             {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
-          <button className="btn-cc-ghost" style={{ padding: "7px 10px", position: "relative", display: "flex", alignItems: "center" }} onClick={() => go("notifications")}>
-            <Bell size={16} />
-            {unreadCount > 0 && <span style={{ position: "absolute", top: -4, right: -4, background: "var(--coral)", color: "#fff", fontSize: 10, fontWeight: 700, borderRadius: 999, width: 16, height: 16, display: "flex", alignItems: "center", justifyContent: "center" }}>{unreadCount}</span>}
-          </button>
-          <div onClick={() => go("profile")} style={{ cursor: "pointer" }}><Avatar name={me.name} size={34} /></div>
-        </div>
-      </div>
+          </Button>
 
-      <div style={{ display: "flex" }}>
-        {/* Sidebar (desktop always, mobile as slide-down) */}
-        <div className={navOpen ? "cc-sidebar-open" : "cc-sidebar-closed"} style={{
-          width: 236, flex: "none", borderRight: "1px solid var(--line)", background: "var(--surface)", padding: 14,
-          position: "sticky", top: 53, height: "calc(100vh - 53px)", overflowY: "auto",
-        }}>
-          <div className={`cc-id-chip ${ROLE_META[role].cls}`} style={{ marginBottom: 12 }}>
-            <Avatar name={me.name} size={34} />
-            <div style={{ fontSize: 12.5, overflow: "hidden" }}>
-              <div style={{ fontWeight: 700, whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden" }}>{me.name}</div>
-              <div className="font-mono" style={{ fontSize: 10.5, color: "var(--slate)" }}>#{me.roll} · {ROLE_META[role].label}</div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => go("notifications")}
+            className="h-9 w-9 text-muted-foreground hover:text-foreground relative"
+            title="Notifications"
+          >
+            <Bell size={16} />
+            {unreadCount > 0 && (
+              <span className="absolute top-1 right-1 min-w-[16px] h-4 rounded-full ig-gradient text-white font-bold text-[9px] flex items-center justify-center px-1">
+                {unreadCount}
+              </span>
+            )}
+          </Button>
+
+          <div
+            onClick={() => go("profile")}
+            className="flex items-center gap-2 cursor-pointer select-none group p-1 rounded-full hover:bg-muted/60 transition-colors"
+            title="My Profile"
+          >
+            <UserAvatar name={me?.name} src={me?.profilePicture} size={32} ring />
+            <div className="hidden lg:block text-left pr-1">
+              <div className="text-xs font-bold text-foreground leading-tight group-hover:text-[#E1306C] transition-colors">
+                {me?.name?.split(" ")[0] || "Profile"}
+              </div>
+              <div className="text-[10px] text-muted-foreground capitalize">
+                {ROLE_META[role]?.label || role}
+              </div>
             </div>
           </div>
-          <button className="btn-cc-accent" style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, marginBottom: 10 }} onClick={() => go("home")}>
-            <Plus size={15} /> {role === "student" ? "Create post" : "Go to feed"}
-          </button>
-          {showDashboard && (
-            <>
-              <div onClick={() => go("home")} className={`cc-navlink ${view === "home" ? "active" : ""}`}>
-                {me.role === "admin" ? <ShieldCheck size={16} /> : <LayoutDashboard size={16} />}
-                {me.role === "admin" ? "Admin panel" : "Dashboard"}
-              </div>
-              <div style={{ height: 1, background: "var(--line)", margin: "8px 0" }} />
-            </>
-          )}
-          {NAV_ITEMS.map((n) => {
-            const Icon = n.icon;
-            return (
-              <div key={n.key} onClick={() => go(n.key)} className={`cc-navlink ${view === n.key ? "active" : ""}`}>
-                <Icon size={16} /> {n.label}
-              </div>
-            );
-          })}
-          <div style={{ height: 1, background: "var(--line)", margin: "8px 0" }} />
-          <div onClick={() => go("profile")} className={`cc-navlink ${view === "profile" ? "active" : ""}`}><Sparkles size={16} /> My profile</div>
-          <div onClick={() => go("settings")} className={`cc-navlink ${view === "settings" ? "active" : ""}`}><SettingsIcon size={16} /> Settings</div>
-          <button className="btn-cc-danger" style={{ width: "100%", marginTop: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }} onClick={logout}><LogOut size={15} /> Log out</button>
         </div>
+      </header>
 
-        {/* Main content */}
-        <div style={{ flex: 1, minWidth: 0, padding: "24px 32px 90px", maxWidth: 1180, margin: "0 auto", width: "100%" }}>
-          {view === "home" && (role === "student" ? <HomeFeed me={me} data={data} persistData={persistData} toast={toast} onNavigate={go} /> : <RoleDashboard role={role} me={me} data={data} persistData={persistData} toast={toast} setView={go} users={users} deleteUser={deleteUser} />)}
-          {view === "explore" && <ExplorePeople />}
-          {view === "events" && <EventsView data={data} persistData={persistData} toast={toast} />}
-          {view === "placement" && <PlacementView data={data} persistData={persistData} toast={toast} />}
-          {view === "skill" && <SkillDiscovery />}
-          {view === "projects" && <ProjectsView me={me} data={data} persistData={persistData} toast={toast} />}
-          {view === "market" && <MarketView me={me} data={data} persistData={persistData} toast={toast} />}
-          {view === "lostfound" && <LostFoundView me={me} data={data} persistData={persistData} toast={toast} />}
-          {view === "messages" && <MessagesView data={data} persistData={persistData} />}
-          {view === "notifications" && <NotificationsView data={data} persistData={persistData} />}
-          {view === "profile" && <ProfileView me={me} updateMe={updateMe} data={data} toast={toast} onNavigate={go} />}
-          {view === "settings" && <SettingsView me={me} data={data} persistData={persistData} role={role} setRole={setRole} logout={logout} setView={go} theme={theme} toggleTheme={toggleTheme} />}
-        </div>
+      {/* Main Container */}
+      <div className="flex-1 flex max-w-7xl w-full mx-auto">
+        {/* Sidebar */}
+        <aside
+          className={cn(
+            "w-64 flex-none border-r border-border bg-card/80 backdrop-blur p-3.5 space-y-5 select-none overflow-y-auto",
+            navOpen ? "cc-sidebar-open" : "cc-sidebar-closed"
+          )}
+          style={{ height: "calc(100vh - 60px)", position: "sticky", top: "60px" }}
+        >
+          <div
+            onClick={() => go("profile")}
+            className="p-3 rounded-2xl border border-border bg-muted/35 flex items-center gap-2.5 cursor-pointer hover:border-[#E1306C]/35 transition-colors"
+          >
+            <UserAvatar name={me?.name} src={me?.profilePicture} size={34} ring />
+            <div className="min-w-0 flex-1">
+              <div className="font-bold text-xs text-foreground truncate">{me?.name}</div>
+              <div className="text-[11px] text-muted-foreground truncate">
+                {me?.dept || currentInst.shortName}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            {navSections.map((sec) => (
+              <div key={sec.label} className="space-y-1">
+                <div className="px-3 mb-1 text-[10.5px] font-bold text-muted-foreground tracking-wider uppercase">
+                  {sec.label}
+                </div>
+                {sec.items.map((item) => {
+                  const Icon = item.icon;
+                  const isSelected = view === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => go(item.key)}
+                      className={cn(
+                        "w-full flex items-center gap-2.5 px-3 h-9 rounded-xl text-xs font-semibold transition-all cursor-pointer select-none text-left",
+                        isSelected
+                          ? "ig-gradient text-white shadow-sm"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                      )}
+                    >
+                      <Icon size={16} className={isSelected ? "text-white" : "text-muted-foreground"} />
+                      <span className="flex-1 truncate">{item.label}</span>
+                      {item.key === "notifications" && unreadCount > 0 && (
+                        <span
+                          className={cn(
+                            "min-w-[18px] h-4 rounded-full font-bold text-[10px] flex items-center justify-center px-1",
+                            isSelected ? "bg-white text-[#E1306C]" : "ig-gradient text-white"
+                          )}
+                        >
+                          {unreadCount}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+
+          <div className="pt-3 border-t border-border">
+            <Button
+              variant="ghost"
+              className="w-full justify-start gap-2 text-xs h-9 text-muted-foreground hover:text-[#FD1D1D] hover:bg-[#FD1D1D]/10"
+              onClick={logout}
+            >
+              <LogOut size={14} />
+              <span>Sign out</span>
+            </Button>
+          </div>
+        </aside>
+
+        {/* Active View */}
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24">
+          {view === "dashboard" && (
+            <RoleDashboard
+              me={me}
+              updateMe={updateMe}
+              toast={toast}
+              setView={go}
+              onOpenThread={(tid) => setActiveThreadId(tid)}
+            />
+          )}
+          {view === "home" && <HomeFeed me={me} toast={toast} onNavigate={go} />}
+          {view === "explore" && (
+            <ExplorePeople
+              me={me}
+              onNavigate={go}
+              onOpenThread={(tid) => setActiveThreadId(tid)}
+              toast={toast}
+            />
+          )}
+          {view === "events" && <EventsView me={me} toast={toast} />}
+          {view === "gallery" && <GalleryView me={me} toast={toast} />}
+          {view === "placement" && <PlacementView me={me} toast={toast} />}
+          {view === "skill" && (
+            <SkillDiscovery
+              me={me}
+              onNavigate={go}
+              onOpenThread={(tid) => setActiveThreadId(tid)}
+              toast={toast}
+            />
+          )}
+          {view === "projects" && <ProjectsView me={me} toast={toast} />}
+          {view === "market" && (
+            <MarketView
+              me={me}
+              toast={toast}
+              onNavigate={go}
+              onOpenThread={(tid) => setActiveThreadId(tid)}
+            />
+          )}
+          {view === "lostfound" && <LostFoundView me={me} toast={toast} />}
+          {view === "messages" && (
+            <MessagesView me={me} initialThreadId={activeThreadId} toast={toast} />
+          )}
+          {view === "notifications" && (
+            <NotificationsView toast={toast} onUnreadChange={setUnreadCount} />
+          )}
+          {view === "profile" && (
+            <ProfileView me={me} updateMe={updateMe} toast={toast} onNavigate={go} />
+          )}
+          {view === "settings" && (
+            <SettingsView
+              me={me}
+              updateMe={updateMe}
+              logout={logout}
+              toast={toast}
+              theme={theme}
+              toggleTheme={toggleTheme}
+            />
+          )}
+        </main>
       </div>
 
-      {/* Mobile bottom nav */}
-      <div className="cc-bottomnav cc-mobile-only">
-        {[["home", Home, "Feed"], ["explore", Compass, "Explore"], ["events", Calendar, "Events"], ["placement", Briefcase, "Jobs"], ["profile", Sparkles, "Profile"]].map(([key, Icon, label]) => (
-          <button key={key} className={`cc-bottomtab ${view === key ? "active" : ""}`} onClick={() => go(key)}>
-            <Icon size={18} /> <span>{label}</span>
+      {/* Mobile Bottom Nav */}
+      <nav className="cc-bottomnav cc-mobile-only">
+        {[
+          [role === "student" ? "home" : "dashboard", Home, role === "student" ? "Feed" : "Console"],
+          ["explore", Compass, "Directory"],
+          ["gallery", ImageIcon, "Gallery"],
+          ["events", Calendar, "Events"],
+          ["placement", Briefcase, "Drives"],
+          ["profile", UserCheck, "Profile"],
+        ].map(([key, Icon, label]) => (
+          <button
+            key={key}
+            type="button"
+            className={cn("cc-bottomtab", view === key && "active")}
+            onClick={() => go(key)}
+          >
+            <Icon size={17} />
+            <span>{label}</span>
           </button>
         ))}
-      </div>
-
-      <style>{`
-        .cc-mobile-only{ display:none; }
-        .cc-sidebar-closed{ display:none; }
-        @media(max-width:899px){
-          .cc-mobile-only{ display:flex; }
-          .d-none-mobile{ display:none !important; }
-          .cc-sidebar-open{ display:block !important; position:fixed !important; top:53px; left:0; bottom:0; z-index:60; box-shadow:0 20px 40px rgba(15,23,42,.15); }
-        }
-        @media(min-width:900px){
-          .cc-sidebar-closed, .cc-sidebar-open{ display:block; position:sticky; }
-        }
-      `}</style>
+      </nav>
     </div>
   );
 }

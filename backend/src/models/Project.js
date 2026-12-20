@@ -15,16 +15,13 @@ const projectSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
+      index: true,
     },
     ownerName: {
       type: String,
       required: true,
     },
-    need: [
-      {
-        type: String,
-      },
-    ],
+    need: [{ type: String }],
     seats: {
       type: Number,
       required: true,
@@ -51,11 +48,21 @@ const projectSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    coverImage: {
+      type: String,
+      default: null,
+    },
+    coverImagePublicId: {
+      type: String,
+      default: null,
+    },
   },
   {
     timestamps: true,
   }
 );
+
+projectSchema.index({ createdAt: -1 });
 
 const Project = mongoose.model("Project", projectSchema);
 

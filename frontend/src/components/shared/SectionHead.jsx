@@ -1,12 +1,16 @@
+import React from "react";
+
 export default function SectionHead({ title, sub, action, eyebrow }) {
   return (
-    <div className="d-flex" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 22, gap: 12, flexWrap: "wrap" }}>
+    <div className="flex justify-between items-start mb-6 gap-4 flex-wrap">
       <div>
-        {eyebrow && <div className="cc-eyebrow" style={{ marginBottom: 8 }}>{eyebrow}</div>}
-        <h2 className="font-display" style={{ fontWeight: 800, fontSize: 27, margin: 0, lineHeight: 1.1, color: "var(--ink)" }}>{title}</h2>
-        {sub && <p style={{ color: "var(--slate)", fontSize: 13, margin: "6px 0 0", maxWidth: 520 }}>{sub}</p>}
+        {eyebrow && <div className="cc-eyebrow mb-1.5">{eyebrow}</div>}
+        <h1 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight text-foreground leading-tight">
+          {title}
+        </h1>
+        {sub && <p className="text-muted-foreground text-xs sm:text-sm mt-1 max-w-2xl leading-relaxed">{sub}</p>}
       </div>
-      {action}
+      {action && <div className="flex-none pt-1">{action}</div>}
     </div>
   );
 }

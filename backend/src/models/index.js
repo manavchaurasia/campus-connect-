@@ -1,4 +1,4 @@
-import User from "./user.js";
+import User from "./User.js";
 import Post from "./Post.js";
 import Event from "./Event.js";
 import EventRegistration from "./EventRegistration.js";
@@ -11,6 +11,8 @@ import Conversation from "./Conversation.js";
 import Message from "./Message.js";
 import Notification from "./Notification.js";
 import ModerationReport from "./ModerationReport.js";
+import MediaAsset from "./MediaAsset.js";
+import GalleryItem from "./GalleryItem.js";
 
 export {
   User,
@@ -26,4 +28,6 @@ export {
   Message,
   Notification,
   ModerationReport,
+  MediaAsset,
+  GalleryItem,
 };

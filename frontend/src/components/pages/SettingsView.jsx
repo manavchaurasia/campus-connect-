@@ -1,60 +1,136 @@
-import {
-  Sun,
-  Moon
-} from "lucide-react";
+import React, { useState } from "react";
+import { Sun, Moon, LogOut, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ROLE_META } from "@/constants";
+import { apiUpdateMe } from "@/api";
 import SectionHead from "../shared/SectionHead";
-import { ROLE_META } from "../../constants";
+import RoleBadge from "../shared/RoleBadge";
 
-export default function SettingsView({ me, data, persistData, role, setRole, logout, setView, theme, toggleTheme }) {
-  function toggle(key) { persistData((d) => ({ ...d, settings: { ...d.settings, [key]: !d.settings[key] } })); }
-  const notifRows = [["notifEvents", "Event reminders"], ["notifPlacement", "Placement alerts"], ["notifFaculty", "Faculty announcements"], ["notifDM", "Direct messages"], ["notifMarket", "Marketplace activity"]];
-  const privRows = [["privPortfolio", "Show my portfolio to Placement Cell"], ["privEmail", "Show my email on profile"], ["privClubDM", "Allow direct messages from Clubs"]];
+const DEFAULT_SETTINGS = {
+  notifEvents: true,
+  notifPlacement: true,
+  notifFaculty: true,
+  notifDM: true,
+  notifMarket: true,
+  privPortfolio: true,
+  privEmail: false,
+  privClubDM: true,
+};
+
+export default function SettingsView({ me, updateMe, logout, toast, theme, toggleTheme }) {
+  const [settings, setSettings] = useState({ ...DEFAULT_SETTINGS, ...(me?.settings || {}) });
+
+  async function toggleSetting(key) {
+    const next = { ...settings, [key]: !settings[key] };
+    setSettings(next);
+    const res = await apiUpdateMe({ settings: next });
+    if (res?.success && res.user) {
+      updateMe(res.user);
+      toast("Preference saved to MongoDB");
+    } else {
+      toast(res?.message || "Could not save preference");
+    }
+  }
+
+  const notifs = [
+    ["notifEvents", "Event Reminders & RSVP Confirmations"],
+    ["notifPlacement", "Placement Drive Alerts & Shortlists"],
+    ["notifFaculty", "Departmental Notices & Assignments"],
+    ["notifDM", "Direct Peer Messages"],
+    ["notifMarket", "Marketplace Inquiries"],
+  ];
+
+  const privacy = [
+    ["privPortfolio", "Show Skill Discovery profile to placement & faculty"],
+    ["privEmail", "Display institutional email in directory details"],
+    ["privClubDM", "Allow club coordinators to message me about events"],
+  ];
 
   return (
-    <div>
-      <SectionHead eyebrow="Office admin" title="Settings" sub="Manage your account, privacy and preview role dashboards." />
-      <div className="cc-grid-2">
-        <div className="cc-card" style={{ padding: 16 }}>
-          <h3 className="font-display" style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>Appearance</h3>
-          <p style={{ fontSize: 11.5, color: "var(--slate)", marginBottom: 10 }}>Choose how CampusConnect looks on this device.</p>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button className={theme === "light" ? "btn-cc-primary" : "btn-cc-ghost"} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }} onClick={() => theme !== "light" && toggleTheme()}>
-              <Sun size={14} /> Light
-            </button>
-            <button className={theme === "dark" ? "btn-cc-primary" : "btn-cc-ghost"} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }} onClick={() => theme !== "dark" && toggleTheme()}>
-              <Moon size={14} /> Dark
-            </button>
+    <div className="space-y-6 max-w-4xl mx-auto">
+      <SectionHead
+        eyebrow="System Configuration"
+        title="Settings & Preferences"
+        sub="Customize your theme, notification dispatches, and privacy settings stored in MongoDB."
+      />
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <Card className="p-5 rounded-2xl border border-border shadow-xs">
+          <div className="font-display font-bold text-base text-foreground mb-1">Appearance & Theme</div>
+          <p className="text-xs text-muted-foreground mb-4">
+            Switch between crisp light mode and obsidian dark mode with Instagram-inspired highlights.
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <Button
+              variant={theme === "light" ? "default" : "outline"}
+              className="text-xs font-bold gap-2"
+              onClick={() => theme !== "light" && toggleTheme()}
+            >
+              <Sun size={14} /> Light Mode
+            </Button>
+            <Button
+              variant={theme === "dark" ? "default" : "outline"}
+              className="text-xs font-bold gap-2"
+              onClick={() => theme !== "dark" && toggleTheme()}
+            >
+              <Moon size={14} /> Dark Mode
+            </Button>
           </div>
-        </div>
-        <div className="cc-card" style={{ padding: 16 }}>
-          <h3 className="font-display" style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>Notifications</h3>
-          {notifRows.map(([k, label]) => (
-            <label key={k} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--line)", fontSize: 13 }}>
-              <span>{label}</span><input type="checkbox" checked={data.settings[k]} onChange={() => toggle(k)} />
-            </label>
-          ))}
-        </div>
-        <div className="cc-card" style={{ padding: 16 }}>
-          <h3 className="font-display" style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>Privacy</h3>
-          {privRows.map(([k, label]) => (
-            <label key={k} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--line)", fontSize: 13 }}>
-              <span>{label}</span><input type="checkbox" checked={data.settings[k]} onChange={() => toggle(k)} />
-            </label>
-          ))}
-        </div>
-        <div className="cc-card" style={{ padding: 16, gridColumn: "1 / -1" }}>
-          <h3 className="font-display" style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>Preview as role</h3>
-          <p style={{ fontSize: 11.5, color: "var(--slate)", marginBottom: 10 }}>View-only preview for your demo — doesn't change your account.</p>
-          <div className="cc-grid-4">
-            {Object.entries(ROLE_META).filter(([k]) => k !== "admin" || me.role === "admin").map(([k, v]) => (
-              <button key={k} className={role === k ? "btn-cc-primary" : "btn-cc-ghost"} onClick={() => { setRole(k); setView("home"); }}>{v.label}</button>
+        </Card>
+
+        <Card className="p-5 rounded-2xl border border-border shadow-xs space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="font-display font-bold text-base text-foreground">Role & Access Control</div>
+            <RoleBadge role={me?.role} />
+          </div>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            <ShieldCheck size={13} className="inline mr-1 text-[#E1306C]" />
+            {ROLE_META[me?.role]?.desc || "Authenticated campus account."}
+          </p>
+          <div className="pt-2 border-t border-border flex justify-between items-center">
+            <span className="text-xs text-muted-foreground font-mono">{me?.email}</span>
+            <Button variant="logout" size="sm" onClick={logout} className="gap-1.5 text-xs">
+              <LogOut size={13} /> Sign out
+            </Button>
+          </div>
+        </Card>
+
+        <Card className="p-5 rounded-2xl border border-border shadow-xs">
+          <div className="font-display font-bold text-base text-foreground mb-1">Notification Dispatches</div>
+          <p className="text-xs text-muted-foreground mb-3">Choose which alerts appear in your feed.</p>
+          <div className="space-y-2">
+            {notifs.map(([k, label]) => (
+              <label key={k} className="flex justify-between items-center py-2 border-b border-border/60 last:border-0 text-xs text-foreground cursor-pointer">
+                <span>{label}</span>
+                <input
+                  type="checkbox"
+                  checked={!!settings[k]}
+                  onChange={() => toggleSetting(k)}
+                  className="w-4 h-4 rounded accent-[#E1306C] cursor-pointer"
+                />
+              </label>
             ))}
           </div>
-          {me.role !== "admin" && (
-            <p style={{ fontSize: 10.5, color: "var(--slate)", marginTop: 8 }}>The Admin dashboard is restricted to accounts provisioned as Admin.</p>
-          )}
-          <button className="btn-cc-danger" style={{ width: "100%", marginTop: 14 }} onClick={logout}>Log out</button>
-        </div>
+        </Card>
+
+        <Card className="p-5 rounded-2xl border border-border shadow-xs">
+          <div className="font-display font-bold text-base text-foreground mb-1">Directory Privacy</div>
+          <p className="text-xs text-muted-foreground mb-3">Control how your profile is shared across campus.</p>
+          <div className="space-y-2">
+            {privacy.map(([k, label]) => (
+              <label key={k} className="flex justify-between items-center py-2 border-b border-border/60 last:border-0 text-xs text-foreground cursor-pointer">
+                <span>{label}</span>
+                <input
+                  type="checkbox"
+                  checked={!!settings[k]}
+                  onChange={() => toggleSetting(k)}
+                  className="w-4 h-4 rounded accent-[#E1306C] cursor-pointer"
+                />
+              </label>
+            ))}
+          </div>
+        </Card>
       </div>
     </div>
   );

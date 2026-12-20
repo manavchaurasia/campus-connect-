@@ -33,16 +33,16 @@ const jobSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    criteria: {
+      type: String,
+      default: "",
+    },
     eligibility: {
       minCgpa: {
         type: Number,
         default: 0,
       },
-      allowedDepts: [
-        {
-          type: String,
-        },
-      ],
+      allowedDepts: [{ type: String }],
       backlogsAllowed: {
         type: Boolean,
         default: false,
@@ -61,12 +61,15 @@ const jobSchema = new mongoose.Schema(
       type: String,
       enum: ["active", "closed", "draft"],
       default: "active",
+      index: true,
     },
   },
   {
     timestamps: true,
   }
 );
+
+jobSchema.index({ createdAt: -1 });
 
 const Job = mongoose.model("Job", jobSchema);
 

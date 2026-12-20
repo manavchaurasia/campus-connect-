@@ -4,7 +4,7 @@ const moderationReportSchema = new mongoose.Schema(
   {
     targetType: {
       type: String,
-      enum: ["post", "market_item", "user", "comment", "lost_found"],
+      enum: ["post", "market_item", "user", "comment", "lost_found", "gallery"],
       required: true,
     },
     targetId: {
@@ -29,6 +29,7 @@ const moderationReportSchema = new mongoose.Schema(
       type: String,
       enum: ["pending", "reviewed", "dismissed", "action_taken"],
       default: "pending",
+      index: true,
     },
     actionTaken: {
       type: String,
@@ -43,6 +44,8 @@ const moderationReportSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+moderationReportSchema.index({ status: 1, createdAt: -1 });
 
 const ModerationReport = mongoose.model("ModerationReport", moderationReportSchema);
 

@@ -28,12 +28,24 @@ const commentSchema = new mongoose.Schema(
   { _id: true }
 );
 
+const imageItemSchema = new mongoose.Schema(
+  {
+    url: { type: String, required: true },
+    publicId: { type: String, default: "" },
+    width: { type: Number, default: 0 },
+    height: { type: Number, default: 0 },
+    format: { type: String, default: "" },
+  },
+  { _id: false }
+);
+
 const postSchema = new mongoose.Schema(
   {
     author: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
+      index: true,
     },
     authorName: {
       type: String,
@@ -59,14 +71,20 @@ const postSchema = new mongoose.Schema(
     },
     tag: {
       type: String,
-      enum: ["Announcement", "Project Update", "Event", "Placement", "General"],
+      enum: ["Announcement", "Project Update", "Event", "Placement", "General", "Assignment"],
       default: "General",
+      index: true,
     },
-    attachments: [
-      {
-        type: String,
-      },
-    ],
+    refCode: { type: String, default: "" },
+    priority: { type: String, default: "" },
+    company: { type: String, default: "" },
+    ctc: { type: String, default: "" },
+    driveRole: { type: String, default: "" },
+    eventDate: { type: String, default: "" },
+    venue: { type: String, default: "" },
+    stack: [{ type: String }],
+    images: [imageItemSchema],
+    attachments: [{ type: String }],
     likes: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -85,6 +103,8 @@ const postSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+postSchema.index({ createdAt: -1 });
 
 const Post = mongoose.model("Post", postSchema);
 

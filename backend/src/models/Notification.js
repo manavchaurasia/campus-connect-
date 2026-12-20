@@ -6,6 +6,7 @@ const notificationSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
+      index: true,
     },
     text: {
       type: String,
@@ -13,7 +14,7 @@ const notificationSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ["faculty", "placement", "event", "chat", "market", "project", "system"],
+      enum: ["faculty", "placement", "event", "chat", "market", "project", "gallery", "moderation", "system"],
       default: "system",
     },
     link: {
@@ -23,12 +24,15 @@ const notificationSchema = new mongoose.Schema(
     unread: {
       type: Boolean,
       default: true,
+      index: true,
     },
   },
   {
     timestamps: true,
   }
 );
+
+notificationSchema.index({ recipient: 1, createdAt: -1 });
 
 const Notification = mongoose.model("Notification", notificationSchema);
 

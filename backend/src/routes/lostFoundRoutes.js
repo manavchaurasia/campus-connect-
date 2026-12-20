@@ -3,12 +3,15 @@ import {
   getLostFound,
   reportLostFound,
   updateLostFoundStatus,
+  deleteLostFound,
 } from "../controllers/lostFoundController.js";
+import authMiddleware from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
 router.get("/", getLostFound);
-router.post("/", reportLostFound);
-router.put("/:id/status", updateLostFoundStatus);
+router.post("/", authMiddleware, reportLostFound);
+router.put("/:id/status", authMiddleware, updateLostFoundStatus);
+router.delete("/:id", authMiddleware, deleteLostFound);
 
 export default router;

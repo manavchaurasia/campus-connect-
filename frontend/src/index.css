@@ -4,79 +4,80 @@
 
 @layer base {
   :root {
-    /* Enterprise Campus SaaS: Clean warm-neutral canvas, charcoal text, controlled orange accent */
-    --background: 210 20% 98%;
-    --foreground: 215 25% 15%;
+    --ig-purple: #833AB4;
+    --ig-pink: #E1306C;
+    --ig-red: #FD1D1D;
+    --ig-orange: #F77737;
+    --ig-yellow: #FCAF45;
+
+    /* Clean light canvas with subtle Instagram-inspired warmth */
+    --background: 330 33% 98.5%;
+    --foreground: 240 16% 12%;
 
     --card: 0 0% 100%;
-    --card-foreground: 215 25% 15%;
+    --card-foreground: 240 16% 12%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 215 25% 15%;
+    --popover-foreground: 240 16% 12%;
 
-    /* Controlled Orange Accent */
-    --primary: 24 95% 53%;
+    /* Instagram Pink-Magenta Primary */
+    --primary: 340 75% 54%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 20% 95%;
-    --secondary-foreground: 215 25% 15%;
+    --secondary: 315 30% 95%;
+    --secondary-foreground: 276 51% 38%;
 
-    --muted: 210 20% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 320 20% 95.5%;
+    --muted-foreground: 240 10% 45%;
 
-    --accent: 24 100% 97%;
-    --accent-foreground: 24 95% 45%;
+    --accent: 340 85% 96.5%;
+    --accent-foreground: 340 75% 46%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 98% 55%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 24 95% 53%;
+    --border: 320 18% 90%;
+    --input: 320 18% 89%;
+    --ring: 340 75% 54%;
 
-    --radius: 0.5rem;
-
-    /* Semantic Status Tokens (Green used ONLY for active/verified/success) */
-    --status-active: 154 55% 42%;
-    --status-pending: 38 92% 50%;
-    --status-error: 0 84% 60%;
+    --radius: 0.875rem;
   }
 
   .dark {
-    /* Enterprise Dark Mode: Deep charcoal slate with controlled orange accents */
-    --background: 222 47% 8%;
-    --foreground: 210 20% 98%;
+    /* Rich obsidian dark theme with vibrant Instagram gradient highlights */
+    --background: 240 22% 6.5%;
+    --foreground: 330 20% 97%;
 
-    --card: 222 40% 11%;
-    --card-foreground: 210 20% 98%;
+    --card: 240 20% 10%;
+    --card-foreground: 330 20% 97%;
 
-    --popover: 222 40% 11%;
-    --popover-foreground: 210 20% 98%;
+    --popover: 240 20% 11%;
+    --popover-foreground: 330 20% 97%;
 
-    --primary: 24 95% 56%;
+    --primary: 340 80% 58%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 20% 95%;
+    --secondary: 265 28% 17%;
+    --secondary-foreground: 315 70% 88%;
 
-    --muted: 217 33% 15%;
-    --muted-foreground: 215 20% 65%;
+    --muted: 240 18% 15%;
+    --muted-foreground: 240 12% 68%;
 
-    --accent: 24 50% 15%;
-    --accent-foreground: 24 95% 65%;
+    --accent: 335 45% 17%;
+    --accent-foreground: 340 90% 76%;
 
-    --destructive: 0 72% 55%;
+    --destructive: 0 85% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 217 33% 18%;
-    --input: 217 33% 18%;
-    --ring: 24 95% 56%;
+    --border: 240 18% 18%;
+    --input: 240 18% 20%;
+    --ring: 340 80% 58%;
   }
 }
 
 @layer base {
   * {
-    @apply border-border box-sizing-border;
+    @apply border-border box-border;
   }
 
   html, body {
@@ -84,8 +85,20 @@
   }
 
   body {
-    @apply font-sans antialiased bg-background text-foreground selection:bg-primary/20 selection:text-primary;
+    @apply font-sans antialiased bg-background text-foreground selection:bg-[#E1306C]/20 selection:text-[#E1306C];
+    background-image:
+      radial-gradient(850px circle at 6% -6%, rgba(131, 58, 180, 0.06), transparent 55%),
+      radial-gradient(750px circle at 96% 4%, rgba(225, 48, 108, 0.06), transparent 50%),
+      radial-gradient(650px circle at 50% 105%, rgba(252, 175, 69, 0.06), transparent 55%);
+    background-attachment: fixed;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(850px circle at 6% -6%, rgba(131, 58, 180, 0.14), transparent 55%),
+      radial-gradient(750px circle at 96% 4%, rgba(225, 48, 108, 0.11), transparent 50%),
+      radial-gradient(650px circle at 50% 105%, rgba(247, 119, 55, 0.08), transparent 55%);
   }
 
   #root {
@@ -94,7 +107,6 @@
     text-align: initial !important;
   }
 
-  /* Custom Sleek Scrollbar */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -103,122 +115,114 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    @apply bg-border/80 rounded-full transition-colors;
+    @apply bg-border rounded-full transition-colors;
   }
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-muted-foreground/40;
+    background: linear-gradient(180deg, #833AB4, #E1306C, #F77737);
   }
 }
 
 @layer components {
-  /* Clean Enterprise Textarea */
+  /* Core Instagram Gradients */
+  .ig-gradient {
+    background: linear-gradient(135deg, #833AB4 0%, #E1306C 52%, #F77737 100%);
+  }
+  .ig-gradient-full {
+    background: linear-gradient(45deg, #FCAF45 0%, #F77737 25%, #FD1D1D 50%, #E1306C 75%, #833AB4 100%);
+  }
+  .ig-gradient-soft {
+    background: linear-gradient(135deg, rgba(131, 58, 180, 0.10) 0%, rgba(225, 48, 108, 0.10) 52%, rgba(252, 175, 69, 0.10) 100%);
+  }
+  .ig-gradient-text {
+    background: linear-gradient(135deg, #833AB4 0%, #E1306C 55%, #F77737 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .ig-ring {
+    background: linear-gradient(45deg, #FCAF45, #F77737, #FD1D1D, #E1306C, #833AB4);
+    padding: 2px;
+  }
+
   .cc-textarea {
-    @apply flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-50 transition-colors;
+    @apply flex min-h-[84px] w-full rounded-xl border border-input bg-background/80 px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E1306C]/35 focus-visible:border-[#E1306C] disabled:cursor-not-allowed disabled:opacity-50 transition-all;
   }
 
-  /* Clean Enterprise Select */
   .cc-select {
-    @apply flex h-9 w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-50 transition-colors;
+    @apply flex h-10 w-full rounded-xl border border-input bg-background px-3 py-1.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E1306C]/35 focus-visible:border-[#E1306C] disabled:cursor-not-allowed disabled:opacity-50 transition-all cursor-pointer;
   }
 
-  /* Restrained Sidebar Nav Link (Clean, balanced active state) */
-  .cc-navlink {
-    @apply flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium text-muted-foreground cursor-pointer transition-colors border border-transparent select-none hover:text-foreground hover:bg-muted/70;
+  .cc-eyebrow {
+    @apply inline-flex items-center gap-2 font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted-foreground;
   }
-  .cc-navlink svg {
-    @apply text-muted-foreground/75 flex-none;
-  }
-  .cc-navlink:hover svg {
-    @apply text-foreground;
-  }
-  .cc-navlink.active {
-    @apply bg-primary/10 text-primary font-semibold border-l-2 border-primary rounded-l-none;
-  }
-  .cc-navlink.active svg {
-    @apply text-primary;
+  .cc-eyebrow::before {
+    content: "";
+    width: 16px;
+    height: 2.5px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #833AB4, #E1306C, #F77737);
+    flex: none;
   }
 
-  /* Clean Status Indicator (Meaningful green for active) */
-  .cc-status-dot {
-    @apply inline-block w-2 h-2 rounded-full bg-emerald-500 flex-none;
+  .cc-hover-card {
+    @apply transition-all duration-200 hover:-translate-y-0.5 hover:shadow-ig-card hover:border-[#E1306C]/35;
   }
 
-  /* Clean Progress bar */
+  .cc-like-btn {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-all duration-150 hover:bg-muted;
+  }
+
   .cc-progress-bar {
-    @apply h-1.5 rounded-full bg-muted overflow-hidden;
+    @apply h-2 rounded-full bg-muted overflow-hidden;
   }
   .cc-progress-fill {
-    @apply h-full rounded-full bg-primary transition-all duration-300;
+    @apply h-full rounded-full transition-all duration-300;
+    background: linear-gradient(90deg, #833AB4, #E1306C, #F77737, #FCAF45);
   }
 
-  /* Empty state */
   .cc-empty {
-    @apply bg-muted/20 border border-dashed border-border rounded-lg px-6 py-10 text-center text-muted-foreground text-xs font-medium flex flex-col items-center justify-center gap-1.5;
+    @apply bg-card/70 border border-dashed border-border rounded-2xl px-6 py-12 text-center text-muted-foreground text-xs font-medium flex flex-col items-center justify-center gap-2;
   }
 
-  /* Toast notification */
   .cc-toast {
-    @apply bg-card text-foreground border border-border shadow-lg text-xs font-medium px-3.5 py-2.5 rounded-lg flex items-center gap-2.5 animate-slide-up;
+    @apply bg-card/95 backdrop-blur-md text-foreground border border-border shadow-ig text-xs font-medium px-4 py-3 rounded-2xl flex items-center gap-2.5 animate-slide-up;
   }
 
-  /* Mobile Bottom nav */
   .cc-bottomnav {
-    @apply sticky bottom-0 left-0 right-0 bg-card border-t border-border flex z-40;
+    @apply sticky bottom-0 left-0 right-0 bg-card/90 backdrop-blur-md border-t border-border flex z-40;
   }
   .cc-bottomtab {
     @apply flex flex-col items-center gap-1 text-[11px] text-muted-foreground py-2 flex-1 bg-transparent border-0 font-medium cursor-pointer transition-colors;
   }
   .cc-bottomtab.active {
-    @apply text-primary font-semibold;
+    @apply text-[#E1306C] font-semibold;
   }
 
-  /* Motion Primitives: Stagger / entrance */
   .cc-rise {
     @apply animate-fade-in;
   }
 
-  /* Clean Welcome Hero Banner (Replaces dark mesh gradient) */
-  .cc-banner {
-    @apply rounded-xl border border-border bg-card p-5 sm:p-6 shadow-sm;
-  }
-
-  /* Enterprise Memo / Circular Card */
-  .cc-memo-card {
-    @apply rounded-xl border border-border bg-card shadow-sm overflow-hidden;
-  }
-  .cc-memo-header {
-    @apply flex items-center justify-between border-b border-border bg-muted/30 px-4 py-2 text-xs font-medium text-foreground;
-  }
-
-  /* Metric Briefing Strip */
   .cc-briefing-strip {
-    @apply grid grid-cols-1 md:grid-cols-12 gap-0 rounded-xl border border-border bg-card overflow-hidden shadow-sm divide-y md:divide-y-0 md:divide-x divide-border;
+    @apply grid grid-cols-1 md:grid-cols-12 gap-0 rounded-2xl border border-border bg-card overflow-hidden shadow-ig-card divide-y md:divide-y-0 md:divide-x divide-border;
   }
   .cc-briefing-primary {
-    @apply md:col-span-5 p-5 bg-muted/20 flex flex-col justify-between;
+    @apply md:col-span-5 p-5 sm:p-6 flex flex-col justify-between;
+    background: linear-gradient(135deg, rgba(131, 58, 180, 0.08) 0%, rgba(225, 48, 108, 0.07) 55%, rgba(252, 175, 69, 0.08) 100%);
   }
   .cc-briefing-secondary {
-    @apply md:col-span-7 p-5 grid grid-cols-2 sm:grid-cols-3 gap-4 items-center bg-card;
+    @apply md:col-span-7 p-5 sm:p-6 grid grid-cols-2 sm:grid-cols-3 gap-4 items-center bg-card;
   }
 
-  /* Classified Ad Card */
   .cc-classified-card {
-    @apply rounded-xl border border-border bg-card overflow-hidden shadow-sm transition-colors hover:border-border/80 flex flex-col justify-between;
+    @apply rounded-2xl border border-border bg-card overflow-hidden shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-ig-card hover:border-[#E1306C]/35 flex flex-col justify-between;
   }
 
-  /* Security Incident Card */
   .cc-incident-card {
-    @apply rounded-xl border border-border bg-card p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4;
+    @apply rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-xs transition-all duration-200 hover:border-[#E1306C]/30 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4;
   }
 
   .cc-price-stamp {
-    @apply font-semibold text-primary;
-  }
-}
-
-@layer utilities {
-  .box-sizing-border {
-    box-sizing: border-box;
+    @apply font-bold text-sm ig-gradient-text;
   }
 }
 
@@ -228,7 +232,7 @@
   .cc-sidebar-open {
     display: block !important;
     position: fixed !important;
-    top: 57px;
+    top: 60px;
     left: 0;
     bottom: 0;
     z-index: 60;

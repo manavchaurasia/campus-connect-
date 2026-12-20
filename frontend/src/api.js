@@ -1,9 +1,22 @@
-const API_BASE = "http://localhost:5000/api";
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const TOKEN_KEY = "campusconnect:token";
 
-function getHeaders() {
-  const token = localStorage.getItem("campusconnect:token");
+export function getAuthToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setAuthToken(token) {
+  if (token) {
+    localStorage.setItem(TOKEN_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_KEY);
+  }
+}
+
+function getHeaders(isJson = true) {
+  const token = getAuthToken();
   return {
-    "Content-Type": "application/json",
+    ...(isJson ? { "Content-Type": "application/json" } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 }
@@ -13,16 +26,33 @@ export async function apiRequest(endpoint, options = {}) {
     const res = await fetch(`${API_BASE}${endpoint}`, {
       ...options,
       headers: {
-        ...getHeaders(),
+        ...getHeaders(!options.isFormData),
         ...options.headers,
       },
     });
-    const json = await res.json();
-    return json;
+    const json = await res.json().catch(() => ({
+      success: false,
+      message: `HTTP ${res.status}`,
+    }));
+    if (!res.ok && json.success !== false) {
+      return { ...json, success: false, status: res.status };
+    }
+    return { ...json, status: res.status };
   } catch (error) {
-    console.error(`API Error on ${endpoint}:`, error);
-    return { success: false, message: error.message };
+    return {
+      success: false,
+      message: error?.message || "Unable to reach backend server",
+    };
   }
+}
+
+function buildQuery(params = {}) {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
+  });
+  const str = qs.toString();
+  return str ? `?${str}` : "";
 }
 
 // Auth
@@ -32,7 +62,7 @@ export async function apiLogin(email, password) {
     body: JSON.stringify({ email, password }),
   });
   if (res.success && res.token) {
-    localStorage.setItem("campusconnect:token", res.token);
+    setAuthToken(res.token);
   }
   return res;
 }
@@ -42,126 +72,342 @@ export async function apiRegister(userData) {
     method: "POST",
     body: JSON.stringify(userData),
   });
+  if (res.success && res.token) {
+    setAuthToken(res.token);
+  }
   return res;
 }
 
-// Posts
-export async function apiGetPosts() {
-  return await apiRequest("/posts");
+export function apiForgotPassword(email) {
+  return apiRequest("/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
 }
 
-export async function apiCreatePost(postData) {
-  return await apiRequest("/posts", {
+export function apiGetMe() {
+  return apiRequest("/auth/me");
+}
+
+export function apiUpdateMe(patch) {
+  return apiRequest("/auth/me", {
+    method: "PUT",
+    body: JSON.stringify(patch),
+  });
+}
+
+// Image Uploads (real XHR progress + Cloudinary deletion)
+export function apiGetUploadStatus() {
+  return apiRequest("/uploads/status");
+}
+
+export function apiUploadImage(file, folder = "general", onProgress) {
+  return new Promise((resolve) => {
+    const token = getAuthToken();
+    const formData = new FormData();
+    formData.append("image", file);
+    formData.append("folder", folder);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_BASE}/uploads/image`);
+    if (token) {
+      xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    }
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && typeof onProgress === "function") {
+        const pct = Math.round((event.loaded / event.total) * 100);
+        onProgress(pct);
+      }
+    };
+
+    xhr.onload = () => {
+      try {
+        const parsed = JSON.parse(xhr.responseText || "{}");
+        if (xhr.status >= 200 && xhr.status < 300 && parsed.success) {
+          resolve(parsed);
+        } else {
+          resolve({
+            success: false,
+            code: parsed.code,
+            message: parsed.message || `Upload failed (${xhr.status})`,
+          });
+        }
+      } catch {
+        resolve({ success: false, message: "Invalid upload response from server" });
+      }
+    };
+
+    xhr.onerror = () => {
+      resolve({ success: false, message: "Network error during image upload" });
+    };
+
+    xhr.send(formData);
+  });
+}
+
+export function apiDeleteImage(publicId) {
+  return apiRequest("/uploads/image", {
+    method: "DELETE",
+    body: JSON.stringify({ publicId }),
+  });
+}
+
+// Users / Directory / Clubs
+export function apiGetUsers(params = {}) {
+  return apiRequest(`/users${buildQuery(params)}`);
+}
+
+export function apiGetClubs() {
+  return apiRequest("/users/clubs");
+}
+
+export function apiGetUserById(id) {
+  return apiRequest(`/users/${id}`);
+}
+
+export function apiUpdateUserStatus(id, patch) {
+  return apiRequest(`/users/${id}/status`, {
+    method: "PATCH",
+    body: JSON.stringify(patch),
+  });
+}
+
+// Posts
+export function apiGetPosts(params = {}) {
+  return apiRequest(`/posts${buildQuery(params)}`);
+}
+
+export function apiCreatePost(postData) {
+  return apiRequest("/posts", {
     method: "POST",
     body: JSON.stringify(postData),
   });
 }
 
-export async function apiToggleLike(postId) {
-  return await apiRequest(`/posts/${postId}/like`, { method: "PUT" });
+export function apiUpdatePost(postId, patch) {
+  return apiRequest(`/posts/${postId}`, {
+    method: "PUT",
+    body: JSON.stringify(patch),
+  });
 }
 
-export async function apiAddComment(postId, text) {
-  return await apiRequest(`/posts/${postId}/comments`, {
+export function apiToggleLike(postId) {
+  return apiRequest(`/posts/${postId}/like`, { method: "PUT" });
+}
+
+export function apiToggleSavePost(postId) {
+  return apiRequest(`/posts/${postId}/save`, { method: "PUT" });
+}
+
+export function apiAddComment(postId, text) {
+  return apiRequest(`/posts/${postId}/comments`, {
     method: "POST",
     body: JSON.stringify({ text }),
   });
 }
 
-// Events
-export async function apiGetEvents() {
-  return await apiRequest("/events");
+export function apiDeletePost(postId) {
+  return apiRequest(`/posts/${postId}`, { method: "DELETE" });
 }
 
-export async function apiCreateEvent(eventData) {
-  return await apiRequest("/events", {
+// Events
+export function apiGetEvents(params = {}) {
+  return apiRequest(`/events${buildQuery(params)}`);
+}
+
+export function apiGetMyRegistrations() {
+  return apiRequest("/events/my-registrations");
+}
+
+export function apiCreateEvent(eventData) {
+  return apiRequest("/events", {
     method: "POST",
     body: JSON.stringify(eventData),
   });
 }
 
-export async function apiRegisterEvent(eventId, teamData = {}) {
-  return await apiRequest(`/events/${eventId}/register`, {
+export function apiDeleteEvent(eventId) {
+  return apiRequest(`/events/${eventId}`, { method: "DELETE" });
+}
+
+export function apiRegisterEvent(eventId, teamData = {}) {
+  return apiRequest(`/events/${eventId}/register`, {
     method: "POST",
     body: JSON.stringify(teamData),
   });
 }
 
-// Jobs
-export async function apiGetJobs() {
-  return await apiRequest("/jobs");
+export function apiCancelEventRegistration(eventId) {
+  return apiRequest(`/events/${eventId}/register`, { method: "DELETE" });
 }
 
-export async function apiCreateJob(jobData) {
-  return await apiRequest("/jobs", {
+// Jobs / Placement
+export function apiGetJobs(params = {}) {
+  return apiRequest(`/jobs${buildQuery(params)}`);
+}
+
+export function apiGetMyApplications() {
+  return apiRequest("/jobs/my-applications");
+}
+
+export function apiCreateJob(jobData) {
+  return apiRequest("/jobs", {
     method: "POST",
     body: JSON.stringify(jobData),
   });
 }
 
-export async function apiApplyJob(jobId, applicationData = {}) {
-  return await apiRequest(`/jobs/${jobId}/apply`, {
+export function apiDeleteJob(jobId) {
+  return apiRequest(`/jobs/${jobId}`, { method: "DELETE" });
+}
+
+export function apiApplyJob(jobId, applicationData = {}) {
+  return apiRequest(`/jobs/${jobId}/apply`, {
     method: "POST",
     body: JSON.stringify(applicationData),
   });
 }
 
 // Projects
-export async function apiGetProjects() {
-  return await apiRequest("/projects");
+export function apiGetProjects(params = {}) {
+  return apiRequest(`/projects${buildQuery(params)}`);
 }
 
-export async function apiCreateProject(projectData) {
-  return await apiRequest("/projects", {
+export function apiCreateProject(projectData) {
+  return apiRequest("/projects", {
     method: "POST",
     body: JSON.stringify(projectData),
   });
 }
 
-export async function apiJoinProject(projectId) {
-  return await apiRequest(`/projects/${projectId}/join`, { method: "POST" });
+export function apiJoinProject(projectId) {
+  return apiRequest(`/projects/${projectId}/join`, { method: "POST" });
+}
+
+export function apiDeleteProject(projectId) {
+  return apiRequest(`/projects/${projectId}`, { method: "DELETE" });
 }
 
 // Marketplace
-export async function apiGetMarket() {
-  return await apiRequest("/market");
+export function apiGetMarket(params = {}) {
+  return apiRequest(`/market${buildQuery(params)}`);
 }
 
-export async function apiCreateMarketItem(itemData) {
-  return await apiRequest("/market", {
+export function apiCreateMarketItem(itemData) {
+  return apiRequest("/market", {
     method: "POST",
     body: JSON.stringify(itemData),
   });
 }
 
-export async function apiMarkItemSold(itemId) {
-  return await apiRequest(`/market/${itemId}/sold`, { method: "PUT" });
+export function apiMarkItemSold(itemId) {
+  return apiRequest(`/market/${itemId}/sold`, { method: "PUT" });
+}
+
+export function apiDeleteMarketItem(itemId) {
+  return apiRequest(`/market/${itemId}`, { method: "DELETE" });
 }
 
 // Lost & Found
-export async function apiGetLostFound() {
-  return await apiRequest("/lostfound");
+export function apiGetLostFound(params = {}) {
+  return apiRequest(`/lostfound${buildQuery(params)}`);
 }
 
-export async function apiReportLostFound(reportData) {
-  return await apiRequest("/lostfound", {
+export function apiReportLostFound(reportData) {
+  return apiRequest("/lostfound", {
     method: "POST",
     body: JSON.stringify(reportData),
   });
 }
 
-export async function apiUpdateLostFoundStatus(id, status) {
-  return await apiRequest(`/lostfound/${id}/status`, {
+export function apiUpdateLostFoundStatus(id, status) {
+  return apiRequest(`/lostfound/${id}/status`, {
     method: "PUT",
     body: JSON.stringify({ status }),
   });
 }
 
-// Notifications
-export async function apiGetNotifications() {
-  return await apiRequest("/notifications");
+export function apiDeleteLostFound(id) {
+  return apiRequest(`/lostfound/${id}`, { method: "DELETE" });
 }
 
-export async function apiMarkNotificationRead(id) {
-  return await apiRequest(`/notifications/${id}/read`, { method: "PUT" });
+// Shared Gallery
+export function apiGetGallery(params = {}) {
+  return apiRequest(`/gallery${buildQuery(params)}`);
+}
+
+export function apiCreateGalleryItem(data) {
+  return apiRequest("/gallery", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export function apiToggleGalleryLike(id) {
+  return apiRequest(`/gallery/${id}/like`, { method: "PUT" });
+}
+
+export function apiDeleteGalleryItem(id) {
+  return apiRequest(`/gallery/${id}`, { method: "DELETE" });
+}
+
+// Messages
+export function apiGetThreads() {
+  return apiRequest("/messages/threads");
+}
+
+export function apiStartThread(recipientId) {
+  return apiRequest("/messages/threads", {
+    method: "POST",
+    body: JSON.stringify({ recipientId }),
+  });
+}
+
+export function apiGetThreadMessages(threadId) {
+  return apiRequest(`/messages/threads/${threadId}`);
+}
+
+export function apiSendMessage(threadId, payload) {
+  return apiRequest(`/messages/threads/${threadId}`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+// Notifications
+export function apiGetNotifications() {
+  return apiRequest("/notifications");
+}
+
+export function apiMarkNotificationRead(id) {
+  return apiRequest(`/notifications/${id}/read`, { method: "PUT" });
+}
+
+export function apiMarkAllNotificationsRead() {
+  return apiRequest("/notifications/read-all", { method: "PUT" });
+}
+
+// Moderation
+export function apiGetModerationReports() {
+  return apiRequest("/moderation");
+}
+
+export function apiSubmitReport(data) {
+  return apiRequest("/moderation", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export function apiUpdateReportStatus(id, patch) {
+  return apiRequest(`/moderation/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(patch),
+  });
+}
+
+// Dashboard Stats
+export function apiGetDashboardStats() {
+  return apiRequest("/dashboard/stats");
 }
