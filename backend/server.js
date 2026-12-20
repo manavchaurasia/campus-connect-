@@ -37,16 +37,21 @@ const allowedOrigins = [
     .map((o) => o.trim())
     .filter(Boolean),
   ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
+  ...(process.env.VERCEL_BRANCH_URL ? [`https://${process.env.VERCEL_BRANCH_URL}`] : []),
   ...(process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? [`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`]
     : []),
 ];
 
+const VERCEL_TEAM_PREVIEW_ORIGIN_RE = /^https:\/\/campus-connect(?:-[a-z0-9-]+)*-manav-9ff4\.vercel\.app$/i;
+
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(
   cors({
     origin(origin, cb) {
-      if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+      if (!origin || allowedOrigins.includes(origin) || VERCEL_TEAM_PREVIEW_ORIGIN_RE.test(origin)) {
+        return cb(null, true);
+      }
       return cb(new Error(`Origin ${origin} not allowed by CORS`));
     },
     credentials: true,

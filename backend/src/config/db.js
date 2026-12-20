@@ -1,10 +1,12 @@
 import mongoose from "mongoose";
 import dns from "dns";
 
-try {
-  dns.setServers(["8.8.8.8", "1.1.1.1"]);
-} catch {
-  // Use system DNS if custom DNS override is unavailable
+if (!process.env.VERCEL) {
+  try {
+    dns.setServers(["8.8.8.8", "1.1.1.1"]);
+  } catch {
+    // Use system DNS if custom DNS override is unavailable
+  }
 }
 
 export function getMongoUri() {
@@ -27,19 +29,26 @@ const connectDB = async () => {
     return false;
   }
 
-  connectPromise = mongoose
-    .connect(uri, {
-      serverSelectionTimeoutMS: 10000,
-    })
-    .then((conn) => {
+  connectPromise = (async () => {
+    try {
+      if (mongoose.connection.readyState === 3) {
+        await mongoose.disconnect().catch(() => {});
+      }
+      const conn = await mongoose.connect(uri, {
+        serverSelectionTimeoutMS: 8000,
+        socketTimeoutMS: 45000,
+        maxPoolSize: 10,
+      });
       console.log(`MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);
-      return true;
-    })
-    .catch((error) => {
+      return mongoose.connection.readyState === 1;
+    } catch (error) {
       console.error(`Database connection error: ${error.message}`);
-      connectPromise = null;
       return false;
-    });
+    } finally {
+      // Clear cached promise so frozen/thawed serverless containers always reconnect cleanly if dropped
+      connectPromise = null;
+    }
+  })();
 
   return connectPromise;
 };

@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import connectDB, { isDbConnected } from "../config/db.js";
 
 export async function requireDb(req, res, next) {
@@ -5,6 +6,9 @@ export async function requireDb(req, res, next) {
     await connectDB();
   }
   if (!isDbConnected()) {
+    console.error(
+      `requireDb returning 503 on ${req.method} ${req.originalUrl} (readyState=${mongoose.connection.readyState})`
+    );
     return res.status(503).json({
       success: false,
       message: "Database unavailable. Please check MongoDB connection.",
